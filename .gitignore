@@ -1,0 +1,25 @@
+# Local Android build outputs and signing material
+*.apk
+*.aab
+*.dex
+*.class
+*.jar
+*.p12
+*.jks
+*.keystore
+keypass
+pass
+.cellfloat-signing/
+.cellfloat-signing*/
+.gradle/
+**/build/
+out/
+cellbuild.*/
+release-assets/
+backups/
+
+# Device-local or sensitive identity data
+local.properties
+*.log
+.DS_Store
+Thumbs.db
