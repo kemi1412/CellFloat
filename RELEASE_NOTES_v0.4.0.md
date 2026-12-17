@@ -151,5 +151,6 @@ This build is a test version. The newly added board protocols, lock-screen displ
 
 ## Checksums / 校验值
 ```
-PLACEHOLDER
+a8c30c34f4d538e9e5966ed8307bb1ea3df6157131b7f4dc629d2efe70e3520a  BMS-Float-v0.4.0.apk
+942a739ca40a8e37fd18e1b7f253b84686e1d0be1fc6a03b4810a5c8577af43a  BMS-Float-v0.4.0-source.zip
 ```
