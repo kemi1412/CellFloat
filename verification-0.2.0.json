@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "package": "cn.cellfloat.monitor",
+  "versionCode": 2,
+  "apk_sha256": "5534e9dcb227787f385412e144abcbe380280bdb61ee625d2260a092dfec240d",
+  "protocol_checks": 6596,
+  "geometry_checks": 16690,
+  "device_store_checks": 20,
+  "build": "passed",
+  "zip_crc": "passed",
+  "duplicate_zip_paths": "none",
+  "signature": "APK v2 and v3 passed",
+  "zipalign": "passed",
+  "same_signer_as_0.1.0": true,
+  "fresh_install": "not tested",
+  "upgrade_install": "not tested",
+  "real_bluetooth": "not tested",
+  "image_and_overlay_ui": "not tested",
+  "android_lint": "not configured",
+  "custom_identity_scope": "in-app name and pinned launcher shortcut; installed app resource label/icon unchanged"
+}
