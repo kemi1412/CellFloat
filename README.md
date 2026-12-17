@@ -1,163 +1,55 @@
-# 电池浮窗 CellFloat
+# BMS Float
 
-[![Latest release](https://img.shields.io/github/v/release/kemi1412/CellFloat?display_name=tag&sort=semver)](https://github.com/kemi1412/CellFloat/releases/latest) [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#安装与使用) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**English** | [简体中文](README.zh-CN.md)
 
-**保护板数据、GPS 骑行状态与个人续航估算，浮窗查看，不必停留在微信小程序。**
+Real-time battery monitoring for JK (极空), ANT (蚂蚁), JBD and DALY A5 BMS boards — with floating overlay, background monitoring, and selectable data fields.
 
-CellFloat 是一款 Android 蓝牙电池监测与骑行仪表应用。它直接读取兼容的极空 JK02、蚂蚁 BLE 保护板数据，并可结合手机 GPS 记录行程。11 项指标可独立选择，以悬浮球、不同布局或单球轮播方式呈现在导航等应用上方。
+- **Author**: [kemi1412](https://github.com/kemi1412)
+- **Former name**: CellFloat (电池浮窗)
+- **Platform**: Android
+- **Latest**: v0.4.0 Beta
 
-> 本项目仍处于实机验证阶段。保护板型号、固件版本、Android 后台策略及音频设备组合会影响兼容性。续航为估算值，不是电池保护或安全控制功能。
+## Features
 
-## 下载
+- Floating window overlay showing voltage, current, power, SOC, max cell voltage delta and more — above other apps
+- Background monitoring without keeping a WeChat mini-program open
+- Per-field visibility toggles, custom names, units and emoji
+- Group scaling 50%–160% with live preview
+- Independent portrait / landscape layouts, import & export
+- Lock-screen dashboard and lock-screen notification
+- Ride energy statistics, average consumption, voltage/current/temperature history curves, smart range estimation
+- Low battery / cell delta / high temperature voice and visual alerts with custom thresholds
+- Multi-battery profiles with independent ride data and thresholds
 
-请从 [GitHub Releases](https://github.com/kemi1412/CellFloat/releases) 下载 APK。建议优先使用最新版本。历史版本和相应源码压缩包也一并保留在各自发布页。
+## Supported BMS
 
-| 版本 | Android | 版本说明 | 发布页 |
-| --- | --- | --- | --- |
-| V0.1.0 | Android 8.0+ | 首个 BLE 电池悬浮监测测试版 | [v0.1.0](https://github.com/kemi1412/CellFloat/releases/tag/v0.1.0) |
-| V0.2.0 | Android 8.0+ | 六项独立浮球、设备记忆、图片外观 | [v0.2.0](https://github.com/kemi1412/CellFloat/releases/tag/v0.2.0) |
-| V0.3.0 | Android 8.0+ | GPS 骑行、分组布局、轮播和本地音频 | [v0.3.0](https://github.com/kemi1412/CellFloat/releases/tag/v0.3.0) |
+| Brand | Status |
+| --- | --- |
+| JK (极空) | Supported |
+| ANT (蚂蚁) old & new | Supported |
+| JBD (嘉佰达) | Experimental |
+| DALY A5 | Experimental |
 
-V0.1 至 V0.3 沿用同一 `applicationId` 和签名，支持从前一版本覆盖升级。卸载后 Android 会清除应用本地数据，包括设备备注、外观、分组、音频选择和骑行学习样本。
+## Download
 
-## 功能介绍
+Grab the APK from [Releases](https://github.com/kemi1412/CellFloat/releases). Every release ships both the APK and the versioned source archive.
 
-### 保护板数据
+## Version history
 
-直接使用手机低功耗蓝牙 BLE 读取保护板数据，不需要让厂商微信小程序持续停留在前台。一次连接一块保护板。应用只发送状态读取请求，不写入保护板设置；不申请网络权限，设备数据和行程统计保存在本机。
+| Version | Notes |
+| --- | --- |
+| v0.4.0 Beta | Dashboard UI, dark mode, i18n, permission center, overlay scaling, JBD/DALY support, ride stats, alerts — see [release notes](RELEASE_NOTES_v0.4.0.md) |
+| v0.3.x | Source archived as `BMS-Float-v0.3.x-source.zip` |
+| v0.2.x | Source archived as `BMS-Float-v0.2.x-source.zip` |
 
-支持极空 JK02 常见 24S/32S 状态帧，以及蚂蚁 BLE 新版和旧版状态协议。蚂蚁设备需按固件选对应协议。蓝牙服务/特征值相同不代表不同型号一定兼容，请按实际型号和固件测试。
+## Disclaimer
 
-### 11 项独立指标
+Data and alerts are for reference only; always defer to the actual BMS state. Experimental protocols, lock-screen display and some features still require real-device verification. Compatibility varies by phone model, BMS model and firmware.
 
-1. 电池总电压，V。
-2. 运行电流，A，正负号按保护板协议表达充放电方向。
-3. 剩余电量，%，读取板端 SOC。
-4. 最大单体压差，mV，由同一状态帧的最高与最低单体电压计算。
-5. 剩余容量，Ah，读取保护板报告值。
-6. 运行功率，W，按总电压 × 有符号运行电流计算。
-7. 预估剩余续航，km。
-8. 安时里程比，km/Ah，即每消耗 1 Ah 对应的行驶里程。
-9. GPS 实时速度，km/h。
-10. 当前行程里程，km。
-11. 当前行程活动时间，min。
+## Feedback
 
-每项可以单独开启或关闭，也可以一键开启全部。保护板数据过期时会清除旧读数，避免将缓存数字误认为实时数据。
+Open an issue or use the in-app feedback entry.
 
-### GPS 行程与能耗学习
+---
 
-允许定位权限并打开 GPS 后，应用过滤低精度、漂移及不合理跳点，累计行程和移动时间。停止移动约两分钟会结束当前行程段。保护板容量读数的合理下降量用于估算本次行程消耗的 Ah；容量上升或异常跳变不作为有效消耗样本。
-
-个人历史能耗至少累计 **3 km 且 10 分钟**的已完成行程后，才纳入习惯能耗模型。模型使用历史有效行程的 Ah/km 中位数，降低单次极端骑行对估算的影响。在达到门槛前，暂按当前运行电流绝对值与 GPS 速度估算 Ah/km。剩余续航按保护板剩余 Ah 除以估算能耗率计算。
-
-车辆载荷、坡度、路况、气温、电池老化、胎压和骑行方式都会改变实际续航；低速、停车、GPS 信号不佳或保护板不提供剩余 Ah 时，估值可能暂不可用。
-
-### 悬浮窗组与布局
-
-- 最多创建 6 个可命名信息组；每组独立保存显示项目、排列方式、显示次序与位置。
-- 内置环形、横向、竖向和自由布局；环形为默认布局。
-- 拖动任一悬浮球，可选择移动整组，或只移动当前球。
-- 屏幕角落的锁定按钮控制是否允许拖动；组移动时受屏幕安全边界约束。
-- 同一组可将多项数据放进单个球轮播；每条信息可独立设置显示时间，并可拖动调整顺序。
-- 多个不同组分别记忆各自的布局和手动位置。
-- 每个信息球可独立调整尺寸、文字大小、前景/背景颜色和图片背景。
-
-### 本地音频与输出
-
-每类信息可通过系统文件选择器绑定本地音频。长按单项信息球可播放对应曲目，再次长按当前曲目可停止。播完后的模式可选单曲循环、随机或按组内次序继续。
-
-单窗轮播时，双击球可切换音频曲目，不改变轮播项目的顺序和显示时长。可记忆选择手机扬声器、系统当前连接的蓝牙、有线或 USB 音频输出。多设备同时播放会尝试使用 Android 音频路由能力；最终输出组合由 Android 版本、手机厂商音频策略和已连接设备决定，并非所有机型都支持同步输出。
-
-### 设备记忆和应用入口
-
-成功收到有效保护板数据后才会记住设备；可以为设备添加备注、删除历史、选择是否启动软件时自动连接上次成功连接的设备。
-
-可自定义应用内显示名称，以及通过 Android 桌面确认添加同名快捷入口和图片图标。Android 系统应用列表内 APK 的安装名称/图标仍由安装资源决定，不会被应用运行时设置替换。
-
-## 安装与使用
-
-1. 从 Releases 下载 APK 并安装。若已装旧版本，可使用同签名新版覆盖更新。
-2. 打开手机蓝牙并唤醒保护板。先退出正在连接同一保护板的厂商 App 或微信小程序，以免 BLE 连接冲突。
-3. 选择保护板协议，扫描设备，核对设备名和地址后再连接。
-4. 在系统设置允许“显示在其他应用上层”，选择信息组和所需指标，测试悬浮效果。
-5. 如需 GPS 骑行统计，打开 GPS 并按系统提示授权定位。部分 Android 版本需要后台定位权限及持续显示定位通知。
-6. 如需背景图片或音频，使用系统文件选择器自行选取本地文件；如需外接输出，在应用内选择已连接的音频设备。
-
-### 权限与隐私
-
-- 蓝牙/附近设备：搜索并连接保护板。
-- 悬浮窗：在其他应用上方显示选定的数据。
-- 定位：取得 GPS 速度和累计骑行里程。
-- 通知：显示持续运行的监测/定位/播放状态。
-- 文件选择：由用户明确挑选图片或音频，不请求读取全部存储空间的权限。
-- 不需要网络账户，不上传 BLE 数据、位置轨迹、图片或音频。
-
-后台持续运行受 Android 省电策略和厂商系统管理影响。部分受保护页面可能隐藏悬浮窗。关闭软件的自动连接设置或停止监测，可结束保护板后台读取；停止监测也会停止本次 GPS 跟踪。
-
-## 兼容范围与限制
-
-- Android 8.0（API 26）及以上；最低 SDK 26，编译/目标 SDK 34。
-- 面向极空 JK02、蚂蚁 BLE 的指定公开状态协议；其他蓝牙协议、经典蓝牙串口、厂商私有授权协议尚未适配。
-- 同一保护板常常只允许一个手机连接；如厂商小程序占用连接，应先断开。
-- 不同固件可能使用不同协议变体。扫描到设备只代表附近存在 BLE 设备，不代表协议已确认。
-- GPS、续航、压差和功率为读数/计算结果，不是报警系统、电池保护器或行车安全保证；请勿据此代替保护板的硬件保护功能。
-- V0.3.0 的自动化样本验证通过；GPS、各保护板实机、后台耗电、图片与音频设备路由仍需更多机型测试。请提交型号、固件、Android 版本及可复现步骤协助完善。
-
-## 更新日志
-
-### V0.3.0
-
-- 增加 GPS 速度、单次骑行里程和活动时间。
-- 新增剩余续航与 km/Ah 估算；早期按当前速度/电流暂估，积累合格行程后按个人历史能耗中位数学习。
-- 加入 GPS 过滤、静止超时结束行程及 BMS 剩余 Ah 行程消耗采样。
-- 指标扩展到 11 项，各项仍可独立开关和设置悬浮外观。
-- 增加最多 6 个可命名信息组及环形、横向、竖向和自由布局；保存组内位置。
-- 加入移动锁、整组/单球移动选择和屏幕安全边界约束。
-- 增加单球轮播、拖动排序和逐项显示时长设置。
-- 新增长按播放对应本地音频、长按停止、单曲循环/随机/顺序播放，以及轮播双击切歌。
-- 增加本机、蓝牙、有线/USB 输出选择及多设备音频路由尝试；实际效果依赖系统。
-- 保存设备成功连接记录，支持备注、删除及启动自动连接。
-- 增加应用内名称和桌面快捷入口图标自定义。
-- 同签名升级，保留之前版本的设备记录和基础偏好。
-
-### V0.2.0
-
-- 从单一信息条升级到 6 个独立圆形悬浮球：总电压、运行电流、SOC、最大压差、剩余 Ah、功率。
-- 新增各球单独开关、尺寸/字体/颜色/图片背景设置和环形排列。
-- 支持整体/独立拖动、位置记忆及锁定控制。
-- 增加保护板连接历史、用户备注、删除记录及连接上次成功设备。
-- 支持启动自动连接。
-- 增加应用内显示名和用户图片桌面快捷入口。
-- 增加 ANT BLE 新版与旧版协议选择。
-
-### V0.1.0
-
-- 首个 Android BLE 只读测试版。
-- 支持极空 JK02 常见状态帧及蚂蚁 BLE 新/旧协议的基础读取。
-- 增加总电压、运行电流、SOC 和单体最大压差展示。
-- 支持后台 BLE 前台服务、悬浮显示、拖动位置和断线重连。
-- 提供示例悬浮预览、协议帧解析离线样本测试。
-
-## 构建源码
-
-每个 GitHub Release 附有同版本 `*-source.zip`，包含源文件、离线协议样本、测试及构建说明。源码项目通过自备 JDK 17、Android SDK 34 平台库、R8、`aapt2`、`zipalign`、`apksigner` 构建。构建脚本使用发布者本地私钥；签名密钥不随公开源码提供。自行签名构建包无法直接覆盖安装发布者签名版。
-
-协议实现参考公开项目：
-
-- [ESPHome JK BMS BLE](https://github.com/syssi/esphome-jk-bms/tree/main/components/jk_bms_ble)
-- [ESPHome ANT BMS BLE](https://github.com/syssi/esphome-ant-bms/tree/main/components)
-- [aiobmsble 公共协议测试样本](https://github.com/patman15/aiobmsble/tree/main/tests/bms)
-
-## 支持项目
-
-如果 CellFloat 对你有帮助，欢迎在 GitHub 点 **Star**，也欢迎提交 Issue 分享适配型号、使用反馈或改进建议。Star 能帮助更多电池和骑行用户发现这个项目。
-
-如果你愿意支持后续开发，也可以自愿赞赏。赞赏完全随心，不影响软件使用；请先确认收款人昵称为 **bachelor(**强)** **：
-
-![微信赞赏码](assets/wechat-donation.webp)
-
-感谢每一份 Star、测试反馈和自愿支持。
-
-## 许可证
-
-本仓库以 MIT License 发布；第三方协议文档与测试数据归其各自来源项目所有，详见链接。
+MIT License
