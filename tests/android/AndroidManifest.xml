@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.cellfloat.monitor.preview2.uitest">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+  <application android:label="BMS UI checks"/>
+  <instrumentation android:name="cn.cellfloat.monitor.PreviewCheck" android:targetPackage="cn.cellfloat.monitor.preview2"/>
+  <instrumentation android:name="cn.cellfloat.monitor.LockCheck" android:targetPackage="cn.cellfloat.monitor.preview2"/>
+  <instrumentation android:name="cn.cellfloat.monitor.GpsCheck" android:targetPackage="cn.cellfloat.monitor.preview2"/>
+  <instrumentation android:name="cn.cellfloat.monitor.MediaCheck" android:targetPackage="cn.cellfloat.monitor.preview2"/>
+  <instrumentation android:name="cn.cellfloat.monitor.ScenesCheck" android:targetPackage="cn.cellfloat.monitor.preview2"/>
+</manifest>

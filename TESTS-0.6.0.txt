@@ -1,0 +1,13 @@
+jk57 JK02 / 24S 52971 2329 56 6 16
+jk97 JK02 / 32S 26509 -7063 68 3 8
+jk137 JK02 / 32S 53224 31881 25 17 16
+jk214 JK02 / 32S 26481 -12684 78 5 8
+ant96 ANT 50880 2100 10 148 22
+old121 ANT 旧版 54200 0 100 168 16
+old179 ANT 旧版 48800 -8000 41 41 14
+6597 protocol checks passed
+40720 geometry checks passed
+12 ride-model checks passed
+203 synthetic JBD/DALY checks passed
+7340 overlay and dashboard checks passed
+524288 adaptive layouts passed

@@ -1,0 +1,10 @@
+S60 · Android SDK 36, Java source 8, SIDE_BY_SIDE=1 PREVIEW_SLOT=2
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate SHA-256 digest: 5fc299e2347c3aaad15e4b10de7966ff40f593d0d00cd5ef042d2688e170a39e
+package: name='cn.cellfloat.monitor.preview2' versionCode='10' versionName='0.8.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+targetSdkVersion:'34'
+application-label:'BMS Float Test 2'
+launchable-activity: name='cn.cellfloat.monitor.Main'  label='' icon=''
+zipalign -c 4 OK
+932b581d300650f5f3a07940a97c83e2f24cf62b93928464e793de060ffdfe14  BMS-Float-0.8.2-S60-test.apk

@@ -54,7 +54,7 @@ public final class DeviceStore {
 
     /** Call only after the protocol decoder accepts an actual state frame. */
     public void connected(int mode,String mac,String name){
-        String address=address(mac);if(mode<0||mode>2||address==null)return;
+        String address=address(mac);if(mode<0||mode>4||address==null)return;
         synchronized(LOCK){
             List<Device> list=read();Device old=null;
             for(Device d:list)if(d.mode==mode&&d.mac.equals(address)){old=d;break;}
@@ -117,7 +117,7 @@ public final class DeviceStore {
             for(int i=0;i<array.length();i++){
                 JSONObject o=array.optJSONObject(i);if(o==null)continue;
                 int mode=o.optInt("mode",-1);String mac=address(o.optString("mac",""));
-                if(mode<0||mode>2||mac==null)continue;
+                if(mode<0||mode>4||mac==null)continue;
                 Device d=new Device(mode,mac,o.optString("name",""),o.optString("note",""),o.optLong("lastConnected",0));
                 Device old=unique.get(d.key());
                 if(old==null)unique.put(d.key(),d);
