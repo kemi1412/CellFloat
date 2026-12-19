@@ -86,6 +86,7 @@ public final class Main extends Activity {
     Button lastDevice,scan,stop,pairAgain;
     final PairingController pairing=new PairingController(this);
     final AntPrompt antPrompt=new AntPrompt(this);
+    final JbdPrompt jbdPrompt=new JbdPrompt(this);
     Switch homeSwitch;
     boolean resumed;
     void syncOverlay(){
@@ -319,7 +320,7 @@ public final class Main extends Activity {
             weatherCheck=SystemClock.elapsedRealtime()+60000;Weather.fetch(Main.this,false);
         }
         homeSwitch.setChecked(on);floating.setChecked(on);
-        Monitor m=Monitor.active;antPrompt.sync(m);
+        Monitor m=Monitor.active;antPrompt.sync(m);jbdPrompt.sync(m);
         Protocol.Data d=m==null?null:m.current();String s=m==null?Monitor.lastMessage():m.detail();
         String label=m==null?"":m.jkLabel();
         if(!label.contentEquals(boardInfo.getText()))boardInfo.setText(label);
@@ -362,9 +363,9 @@ public final class Main extends Activity {
         pairing.resume();
         if(!autoChecked){autoChecked=true;if(prefs.getBoolean("autoConnect",false)&&Monitor.active==null&&history.last()!=null)h.post(()->prepare(true));}
     }
-    @Override public void onPause(){resumed=false;antPrompt.clear();pairing.pause();h.removeCallbacks(pulse);super.onPause();}
+    @Override public void onPause(){resumed=false;antPrompt.clear();jbdPrompt.clear();pairing.pause();h.removeCallbacks(pulse);super.onPause();}
     @Override public void onStop(){if(devicePicker!=null)devicePicker.close();super.onStop();}
-    @Override public void onDestroy(){antPrompt.clear();pairing.clear();super.onDestroy();}
+    @Override public void onDestroy(){antPrompt.clear();jbdPrompt.clear();pairing.clear();super.onDestroy();}
     boolean has(String p){return checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
     boolean allowed(){return Build.VERSION.SDK_INT>=31?has(Manifest.permission.BLUETOOTH_SCAN)&&has(Manifest.permission.BLUETOOTH_CONNECT):has(Manifest.permission.ACCESS_FINE_LOCATION);}
     void prepare(boolean last){
@@ -460,16 +461,20 @@ public final class Main extends Activity {
         TextView jkHelp=txt(t("极空 JK02 · 安卓配对码请在系统弹窗里输入。此版本尚不支持极空 App 专用连接密码，请勿输入参数设置密码。",
             "JK02 · Enter the pairing PIN in Android. JK app-only passwords are not supported yet. Never use the settings password."),13,MUTED,false);
         add(panel,jkHelp,6);
+        TextView jbdHelp=txt(t("嘉佰达先尝试普通只读查询；若连续无响应且板子要求密码，会回到应用提示输入 6 位密码。不会保存密码。","JBD starts with normal read-only queries. If the board stays silent and requests a password, the app will prompt for its 6-character password. It is not saved."),13,MUTED,false);
+        add(panel,jbdHelp,6);
         protocolMenu.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onNothingSelected(AdapterView<?> parent){visible(-1);}
             public void onItemSelected(AdapterView<?> parent,View item,int id,long row){visible(id);}
             void visible(int id){
                 level.setVisibility(id==Protocol.ANT?View.VISIBLE:View.GONE);help.setVisibility(level.getVisibility());
                 jkHelp.setVisibility(id==Protocol.JK?View.VISIBLE:View.GONE);
+                jbdHelp.setVisibility(id==Protocol.JBD?View.VISIBLE:View.GONE);
             }
         });
         level.setVisibility(protocol==Protocol.ANT?View.VISIBLE:View.GONE);help.setVisibility(level.getVisibility());
         jkHelp.setVisibility(protocol==Protocol.JK?View.VISIBLE:View.GONE);
+        jbdHelp.setVisibility(protocol==Protocol.JBD?View.VISIBLE:View.GONE);
         add(panel,txt(t("核对自己的设备地址。普通设备直接监测。需要安卓 PIN 时，选择配对并在系统提示中输入。","Verify your device address. Use Start for direct monitoring or Pair & connect for an Android PIN."),13,MUTED,false),12);
         ScrollView scroll=new ScrollView(this);scroll.addView(panel);
         AlertDialog confirm=new AlertDialog.Builder(this).setTitle(t("确认保护板","Confirm BMS")).setView(scroll)

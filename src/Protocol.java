@@ -111,7 +111,8 @@ final class Protocol {
         int sum=0;
         if(type==JBD){
             for(int i=2;i<n-3;i++)sum+=u(i);
-            if(u(n-1)!=119||u(2)!=0||((-sum)&65535)!=be(n-3))return null;
+            if(u(n-1)!=119||((-sum)&65535)!=be(n-3))return null;
+            if(u(2)!=0){accessDenied=true;return null;}
             if(u(1)==3&&u(3)>=23&&u(3)>=23+2*u(26)&&u(23)<=100&&u(25)>=2&&u(25)<=32){
                 // Cells can be absent. Validate the base voltage independently before publishing.
                 int mv=be(4)*10;
@@ -148,6 +149,7 @@ final class Protocol {
     private final byte[] b=new byte[300];
     private int size;
     int rejected;
+    boolean accessDenied;
     Protocol(int type){this(type,()->System.nanoTime()/1000000L);}
     Protocol(int type,LongSupplier clock){this.type=type;header=HEAD[type];this.clock=clock;}
     private int u(int i){return b[i]&255;}
@@ -160,6 +162,7 @@ final class Protocol {
         return true;
     }
     Data feed(byte[] chunk){
+        accessDenied=false;
         Data newest=null;
         for(byte v:chunk){
             b[size++]=v;

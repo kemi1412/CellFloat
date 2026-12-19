@@ -40,3 +40,9 @@ warning: [options] target value 8 is obsolete and will be removed in a future re
 warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
 4 warnings
 17 simulated activity lifecycle checks passed
+
+S61 / BMS Float 0.8.3 offline regression
+Command: bash tests/run.sh
+Result: all checks passed; includes 87 JBD user-authentication checks.
+Additional suites: 6,597 protocol; 40,720 geometry; 1,045 GPS recovery; 203 synthetic JBD/DALY; 15,534 overlay/dashboard; 524,288 adaptive layouts; 257,985 phone/tablet reflow; 5,886,830 mask/layout/mode/timer/weather/artwork; 82,239 dashboard preview; 228 ANT read-only login; 3,314 JK identification; and all remaining suites listed above.
+Scope: offline synthetic regression only. No JBD hardware, Android emulator, physical phone, live GPS, or weather network verification in this run.

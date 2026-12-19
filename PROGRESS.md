@@ -435,3 +435,11 @@
 - 更新 README、tests/run.sh，新增 tests/SpeedDialTest.java 和 tests/SpeedSheet.java。各阶段同步更新 PROGRESS、TESTS 与 APK-CHECK。6,516 组速度表映射与几何检查、完整离线回归、编译、签名、对齐通过。速度表对比 PNG 用应用的 SpeedDial 逻辑与桌面绘图后端制作，不是真机截图。
 - S60 包含 S58–S60 全部改动。未上实体手机或模拟器核验，也未接入真实 GPS。后续优先核验触控、背景调节和 GPS 响应。Test 2 沿用上次签名，未发布正式版或推送 GitHub。
 - BMS-Float-0.8.2-S60-test.apk 的 SHA-256 为 932b581d300650f5f3a07940a97c83e2f24cf62b93928464e793de060ffdfe14。
+
+## S61　2026-12-19　0.8.3　嘉佰达 JBD 用户级只读认证
+
+- 继承 S60 完整源码。版本升至 0.8.3、versionCode 11。新增 JbdAuth、JbdPrompt 和 JbdAuthTest，修改 Monitor、Main、Protocol、构建脚本、用户手册与发布说明。新增 Test 3 独立包名 `cn.cellfloat.monitor.preview3`。
+- JBD 先执行三次现有只读查询；有通知即沿用原数据解析，无通知才探测应用标识。仅收到明确的密码要求后提示本次输入；认证成功后恢复原 `0x03/0x04` 查询。密码不持久化，取消、断开、超时和完成时清理；未添加管理级密码或设置写命令。非零 JBD 状态响应会提示核对型号与固件访问等级。
+- `bash tests/run.sh` 全部通过，其中 87 项 JBD 认证帧与状态检查通过。测试均为离线合成数据。社区 ESPHome 实现仅作协议参考；尚未在实体板、Android 模拟器或实体手机验证 MAC 字节顺序、固件差异和认证行为。
+- Test 3 使用单独的本地签名目录构建。APK 通过 v2/v3 签名、zipalign、包名/版本/入口、DEX、ZIP CRC 与重复路径检查；SHA-256 为 `ca077a3ff9656dff1858af853b3e32aa93b429ee149d5017f465e5a0d44197d1`。完整源码 ZIP 已生成并校验 155 个文件，过滤签名密钥、APK、构建缓存和发布暂存目录。安装及运行验证未进行。
+- 本阶段 APK、源码 ZIP、进度记录与 SHA-256 清单已放入本地 release-assets 暂存目录。正式覆盖包需作者原签名；版本发布和 GitHub 推送待完成。

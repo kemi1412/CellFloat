@@ -19,7 +19,10 @@ extra=()
 suffix=""
 if [[ "${SIDE_BY_SIDE:-0}" == 1 ]]; then
   manifest="$out/AndroidManifest.xml"
-  if [[ "${PREVIEW_SLOT:-1}" == 2 ]]; then
+  if [[ "${PREVIEW_SLOT:-1}" == 3 ]]; then
+    sed 's/android:label="BMS Float"/android:label="BMS Float Test 3"/' AndroidManifest.xml > "$manifest"
+    extra=(--rename-manifest-package cn.cellfloat.monitor.preview3)
+  elif [[ "${PREVIEW_SLOT:-1}" == 2 ]]; then
     sed 's/android:label="BMS Float"/android:label="BMS Float Test 2"/' AndroidManifest.xml > "$manifest"
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview2)
   else
@@ -46,7 +49,7 @@ if [[ ! -f "$keydir/app.p12" ]];then
  python3 -c 'import secrets;print(secrets.token_hex(24))' > "$keydir/pass"
  keytool -genkeypair -storetype PKCS12 -keystore "$keydir/app.p12" -storepass:file "$keydir/pass" -alias cellfloat -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=CellFloat Local'
 fi
-apk="$out/BMS-Float-0.8.2${suffix}.apk"
+apk="$out/BMS-Float-0.8.3${suffix}.apk"
 apksigner sign --ks "$keydir/app.p12" --ks-pass "file:$keydir/pass" --out "$apk" "$out/aligned.apk"
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c 4 "$apk"

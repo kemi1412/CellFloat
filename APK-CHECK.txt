@@ -8,3 +8,17 @@ application-label:'BMS Float Test 2'
 launchable-activity: name='cn.cellfloat.monitor.Main'  label='' icon=''
 zipalign -c 4 OK
 932b581d300650f5f3a07940a97c83e2f24cf62b93928464e793de060ffdfe14  BMS-Float-0.8.2-S60-test.apk
+
+S61 · Android SDK 34, Java source 8, SIDE_BY_SIDE=1 PREVIEW_SLOT=3
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer certificate SHA-256: 563b5b4ff9ae8c4b705260bb1aa484d58d9d4c81fce3709cf66878c23751c412
+package: name='cn.cellfloat.monitor.preview3' versionCode='11' versionName='0.8.3'
+minSdkVersion: 26 · targetSdkVersion: 34
+application-label: BMS Float Test 3
+launchable-activity: cn.cellfloat.monitor.Main
+classes.dex present · ZIP CRC and duplicate-entry checks OK
+zipalign -c 4 OK
+size: 537268 bytes
+sha256: ca077a3ff9656dff1858af853b3e32aa93b429ee149d5017f465e5a0d44197d1  BMS-Float-v0.8.3-test3.apk
+Install and runtime verification: not performed. No Android emulator, phone, or JBD hardware verification.

@@ -39,7 +39,10 @@ public final class Monitor extends Service {
     private boolean antRequired;
     private AntLogin ant;
     private byte[] antWrite;
-    private int mode,attempt,packets;
+    private JbdAuth jbdAuth;
+    private boolean jbdAuthWrite;
+    private boolean jbdReadDenied;
+    private int mode,attempt,packets,jbdQueries;
     private long started,ready,last,lastQuery,lastNotify;
     private String address,name,summary,previous;
     private boolean initialized,waitingWrite,remembered;
@@ -143,12 +146,14 @@ public final class Monitor extends Service {
         firstJkWrite=awaitJkStatus=false;h.removeCallbacks(jkStatus);early=null;earlyAt=0;discovering=null;
         eraseAntWrite();
         if(ant!=null){ant.close();ant=null;}
+        jbdAuthWrite=false;if(jbdAuth!=null){jbdAuth.close();jbdAuth=null;}
         BluetoothGatt old=gatt;gatt=null;tx=null;rx=null;data=displayData=null;last=ready=lastQuery=0;initialized=waitingWrite=false;
         if(old!=null){try{old.disconnect();}catch(RuntimeException ignored){}try{old.close();}catch(RuntimeException ignored){}}
     }
     private void retry(String msg){
         if(active!=this)return;
         if(ant!=null){finish("只读验证中断，请检查连接后重试","Read-only verification interrupted. Reconnect manually.");return;}
+        if(jbdAuth!=null){finish("嘉佰达密码验证中断，请检查连接后重新输入","JBD password check was interrupted. Reconnect and enter it again.");return;}
         h.removeCallbacksAndMessages(null);release();int delay=attempt==0?5:attempt==1?10:30;attempt++;
         status(msg+" · "+delay+Lang.t(" 秒后重连"," s until retry"));h.postDelayed(this::connect,delay*1000L);
     }
@@ -158,7 +163,7 @@ public final class Monitor extends Service {
             BluetoothAdapter adapter=getSystemService(BluetoothManager.class).getAdapter();
             if(adapter==null||!adapter.isEnabled()){retry(Lang.t("蓝牙未开启","Bluetooth off"));return;}
             jkInfo=mode==Protocol.JK?new JkIdentity():null;
-            started=now();decoder=new Protocol(mode,this::now);packets=0;status(Lang.t("正在连接","Connecting"));
+            started=now();decoder=new Protocol(mode,this::now);packets=0;jbdQueries=0;jbdReadDenied=false;status(Lang.t("正在连接","Connecting"));
             gatt=adapter.getRemoteDevice(address).connectGatt(this,false,callback,BluetoothDevice.TRANSPORT_LE);
             if(gatt==null){retry(Lang.t("无法建立连接","Connection failed"));return;}
             h.postDelayed(tick,500);
@@ -208,6 +213,12 @@ public final class Monitor extends Service {
         });}
         @Override public void onCharacteristicWrite(BluetoothGatt g,BluetoothGattCharacteristic c,int code){post(g,()->{
             if(c!=tx)return;
+            if(jbdAuthWrite){
+                jbdAuthWrite=false;
+                if(needsPairing(code))return;
+                if(code!=0&&jbdAuth!=null)jbdAuthFailed("嘉佰达认证帧发送失败","JBD authentication write failed");
+                return;
+            }
             boolean completed=waitingWrite;waitingWrite=false;if(needsPairing(code))return;
             if(ant!=null){
                 if(antWrite==null)return;
@@ -227,6 +238,15 @@ public final class Monitor extends Service {
     private void receive(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] bytes){
         post(g,()->{
             if(c!=rx||bytes==null)return;
+            if(mode==Protocol.JBD&&jbdAuth!=null){
+                jbdAuthWrite=false;
+                byte[] next=jbdAuth.receive(bytes,now());
+                if(next!=null)sendJbdAuth(next);
+                if(jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY)
+                    status(Lang.t("请回到应用输入嘉佰达只读密码","Open the app to enter the JBD read-only password"));
+                checkJbdAuth();
+                return;
+            }
             if(antRequired&&ready==0){
                 if(ant!=null){ant.receive(bytes,now());checkAnt();}
                 return;
@@ -239,6 +259,10 @@ public final class Monitor extends Service {
             }
             packets++;
             Protocol.Data d=decoder.feed(bytes);
+            if(mode==Protocol.JBD&&decoder.accessDenied&&!jbdReadDenied){
+                jbdReadDenied=true;
+                status(Lang.t("嘉佰达拒绝当前只读查询，请核对型号和固件认证等级","JBD rejected this read-only query. Check model and firmware access level"));
+            }
             if(d!=null)publish(d,mode==Protocol.JBD||mode==Protocol.DALY?decoder.measuredAt():now());
             else if(last==0&&early==null&&(mode==Protocol.JBD||mode==Protocol.DALY)){
                 early=decoder.baseReading();
@@ -280,6 +304,58 @@ public final class Monitor extends Service {
             status(Lang.t("请回到应用输入蚂蚁一级密码","Open the app for ANT read-only access"));
         }else startReading();
     }
+    private byte[] jbdAddress(){
+        byte[] result=new byte[6];String[] parts=address.split(":");
+        if(parts.length!=6)throw new IllegalArgumentException("Invalid BLE address");
+        for(int i=0;i<6;i++)result[i]=(byte)Integer.parseInt(parts[i],16);
+        return result;
+    }
+    private void probeJbdPassword(){
+        if(mode!=Protocol.JBD||jbdAuth!=null||active!=this)return;
+        try{
+            jbdAuth=new JbdAuth(jbdAddress(),now());
+            status(Lang.t("正在检查嘉佰达只读访问","Checking JBD read-only access"));
+            sendJbdAuth(jbdAuth.start(now()));
+        }catch(RuntimeException ex){jbdAuthFailed("无法开始嘉佰达认证","Could not start JBD authentication");}
+    }
+    private void sendJbdAuth(byte[] frame){
+        if(frame==null||jbdAuth==null||gatt==null||tx==null){if(frame!=null)java.util.Arrays.fill(frame,(byte)0);return;}
+        try{
+            int writeType=(tx.getProperties()&BluetoothGattCharacteristic.PROPERTY_WRITE)!=0?
+                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT:BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+            boolean sent;
+            jbdAuthWrite=true;
+            if(Build.VERSION.SDK_INT>=33)sent=gatt.writeCharacteristic(tx,frame,writeType)==BluetoothStatusCodes.SUCCESS;
+            else{tx.setWriteType(writeType);sent=tx.setValue(frame)&&gatt.writeCharacteristic(tx);}
+            java.util.Arrays.fill(frame,(byte)0);
+            if(!sent){jbdAuthWrite=false;jbdAuthFailed("嘉佰达认证帧未发送","JBD authentication frame was not sent");}
+            else status(Lang.t("等待嘉佰达只读验证","Waiting for JBD read-only verification"));
+        }catch(SecurityException e){java.util.Arrays.fill(frame,(byte)0);jbdAuthWrite=false;finish("附近设备权限已关闭","Permission revoked");}
+        catch(RuntimeException e){java.util.Arrays.fill(frame,(byte)0);jbdAuthWrite=false;jbdAuthFailed("嘉佰达认证帧发送失败","JBD authentication write failed");}
+    }
+    String jbdAddressLabel(){return address;}
+    JbdAuth awaitingJbd(){
+        return active==this&&gatt!=null&&jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY?jbdAuth:null;
+    }
+    void submitJbd(JbdAuth prompt,CharSequence value){
+        if(prompt==null||prompt!=awaitingJbd())return;
+        byte[] next=jbdAuth.submit(value,now());
+        if(next==null){checkJbdAuth();return;}
+        sendJbdAuth(next);
+    }
+    void cancelJbd(JbdAuth prompt){if(prompt!=null&&prompt==awaitingJbd())finish("已取消嘉佰达只读验证","JBD read-only verification cancelled");}
+    private void checkJbdAuth(){
+        if(jbdAuth==null)return;
+        switch(jbdAuth.state(now())){
+            case EXPIRED:jbdAuthFailed("嘉佰达验证超时，请确认型号和密码","JBD authentication timed out. Check model and password.");break;
+            case DENIED:jbdAuthFailed("嘉佰达未接受只读认证，请核对型号、固件和密码","JBD did not accept read-only authentication. Check model, firmware and password.");break;
+            case BAD_FRAME:jbdAuthFailed("嘉佰达认证响应校验失败","JBD authentication response checksum failed");break;
+            case GRANTED:
+                jbdAuth.close();jbdAuth=null;jbdAuthWrite=false;jbdQueries=0;startReading();break;
+            default:break;
+        }
+    }
+    private void jbdAuthFailed(String zh,String en){if(jbdAuth!=null){jbdAuth.close();jbdAuth=null;}jbdAuthWrite=false;finish(zh,en);}
     String antAddress(){return address;}
     AntLogin awaitingAnt(){
         return active==this&&gatt!=null&&ant!=null&&ant.state(now())==AntLogin.State.ENTRY?ant:null;
@@ -327,7 +403,8 @@ public final class Monitor extends Service {
         if(active==this&&ready!=0)setGps(prefs.getBoolean("gpsEnabled",true));
     }
     private void query(){
-        if(waitingWrite||ready==0||ant!=null)return;
+        if(waitingWrite||ready==0||ant!=null||jbdAuth!=null)return;
+        if(mode==Protocol.JBD&&last==0&&packets==0&&jbdQueries>=3){probeJbdPassword();return;}
         try{
             h.removeCallbacks(jkStatus);awaitJkStatus=false;
             firstJkWrite=mode==Protocol.JK&&!initialized;
@@ -337,6 +414,7 @@ public final class Monitor extends Service {
             tx.setWriteType(noReply?BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE:BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
             tx.setValue(decoder.next(!initialized));initialized=true;lastQuery=now();waitingWrite=true;
             if(!gatt.writeCharacteristic(tx))retry(Lang.t("状态查询未发出","Query not sent"));
+            else if(mode==Protocol.JBD&&last==0&&packets==0)jbdQueries++;
         }catch(SecurityException e){finish("请允许附近设备权限","Allow Nearby devices");}catch(RuntimeException e){retry(Lang.t("查询中断","Query interrupted"));}
     }
     String jkLabel(){return jkInfo==null?"":jkInfo.label(Lang.en);}
@@ -350,8 +428,9 @@ public final class Monitor extends Service {
         if(active!=Monitor.this||gatt==null)return;
         long t=now();
         if(ant!=null)checkAnt();
-        else if(ready==0){if(t-started>18000){retry(Lang.t("连接超时","Connection timeout"));return;}}
-        else{
+        if(jbdAuth!=null)checkJbdAuth();
+        if(ant==null&&jbdAuth==null&&ready==0){if(t-started>18000){retry(Lang.t("连接超时","Connection timeout"));return;}}
+        else if(ant==null&&jbdAuth==null){
             if(t>=nextProviderCheck){
                 nextProviderCheck=t+2000;
                 boolean enabled=prefs.getBoolean("gpsEnabled",true);
