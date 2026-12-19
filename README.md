@@ -33,7 +33,7 @@ The app uses a lightweight Android build script rather than the Gradle commands 
 
 ### Compatibility
 
-Android 8.0 or later. Bluetooth LE board support includes JK, ANT, JBD and DALY A5 variants; behavior can vary by board model, firmware and phone manufacturer. The test build has not been validated on a physical phone or real GPS/board hardware for this S60 stage. Treat readings as reference information and confirm battery status with the BMS itself.
+Android 8.0 or later. Bluetooth LE board support includes JK, ANT, JBD and DALY A5 variants; behavior can vary by board model, firmware and phone manufacturer. This S60 build has not been checked in an Android emulator or on a physical phone, and has not been connected to real GPS or BMS hardware. Treat readings as reference information and confirm battery status with the BMS itself.
 
 ## 简体中文
 
@@ -61,6 +61,6 @@ Android 8.0 or later. Bluetooth LE board support includes JK, ANT, JBD and DALY 
 
 ### 兼容性
 
-Android 8.0 及以上。蓝牙低功耗保护板支持 JK、蚂蚁、嘉佰达和 DALY A5 等协议，实际兼容性可能受板型、固件和手机厂商系统影响。S60 测试包尚未在实体手机、真实 GPS 或保护板上验证。读数仅供参考，请以保护板实际状态为准。
+Android 8.0 及以上。蓝牙低功耗保护板支持 JK、蚂蚁、嘉佰达和 DALY A5 等协议，实际兼容性可能受板型、固件和手机厂商系统影响。S60 测试包尚未在 Android 模拟器或实体手机核验，也未连接真实 GPS 或保护板。读数仅供参考，请以保护板实际状态为准。
 
 作者：kemi1412

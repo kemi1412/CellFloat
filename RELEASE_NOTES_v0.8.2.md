@@ -24,6 +24,6 @@ Released 2026-12-19 · Version code 10 · Author: kemi1412
 
 ## Test build notes
 
-The attached APK is **BMS Float Test 2**, package `cn.cellfloat.monitor.preview2`, version `0.8.2 (10)`, minimum Android 8.0 and target SDK 34. It is signed with a test certificate and installs separately from the formal application. The S60 record reports offline regression and APK build/signing/alignment checks; this S60 build has not been verified on a physical phone, real GPS or BMS board. The APK is not an original-key upgrade package.
+The attached APK is **BMS Float Test 2**, package `cn.cellfloat.monitor.preview2`, version `0.8.2 (10)`, minimum Android 8.0 and target SDK 34. It is signed with a test certificate and installs separately from the formal application. The S60 record reports offline regression and APK build/signing/alignment checks; this S60 build has not been checked in an Android emulator or on a physical phone, and has not been connected to real GPS or BMS hardware. The APK is not an original-key upgrade package.
 
 The complete source snapshot and S60 development record are included. See `BMS-Float-v0.8.2-source.zip`, `BMS-Float-v0.8.2-S60-progress.md` and `SHA256SUMS.txt` in the release assets.
