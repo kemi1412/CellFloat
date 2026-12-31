@@ -75,7 +75,7 @@
 
 ## 安装选择
 
-- 直接体验可安装 BMS-Float-0.8.3-test.apk。桌面名称为 BMS Float Test 3，包名 cn.cellfloat.monitor.preview3。与正式版、Test 和 Test 2 各自独立安装，首次安装需重新授权、连接和设置。请关闭其他版本的浮窗并断开其保护板连接，避免多实例同时操作蓝牙。
+- 从 [v0.8.3 发布页](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3) 下载 `BMS-Float-v0.8.3-test3.apk`。桌面名称为 BMS Float Test 3，包名 `cn.cellfloat.monitor.preview3`。与主应用、Test 和 Test 2 各自独立安装，首次安装需重新授权、连接和设置。请关闭其他版本的浮窗并断开其保护板连接，避免多实例同时操作蓝牙。
 - 保留正式版数据并覆盖升级，请将本阶段完整源码交给手机上的 DSH Go，执行 DSH-Go.txt，并使用作者原签名目录。正式包版本名为 0.8.3、版本代码 11。测试证书 APK 不能用于覆盖正式版。
 
 ## 三步上手

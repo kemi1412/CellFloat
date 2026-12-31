@@ -1,71 +1,27 @@
-# BMS Float
+![BMS Float](docs/images/bms-float.svg)
 
-**English** | [简体中文](README.zh-CN.md)
+# BMS Float · 电池浮窗与骑行仪表
 
-> Android BMS monitor for live battery and ride data, with floating overlays, a full-screen dashboard and a map overlay. Formerly **CellFloat / 电池浮窗**.
+在安卓手机上通过蓝牙读取电池保护板数据。骑行时打开地图，仍能在浮窗里看到电量、电压、电流和单体压差；也可以把手机横过来当全屏仪表。
 
-[![Latest release](https://img.shields.io/github/v/release/kemi1412/CellFloat?include_prereleases)](https://github.com/kemi1412/CellFloat/releases)
-[![Platform](https://img.shields.io/badge/platform-Android-3ddc84)](https://github.com/kemi1412/CellFloat/releases)
+**[下载 APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3/BMS-Float-v0.8.3-test3.apk)**　·　[中文上手指南](README.zh-CN.md)　·　[更新日志](CHANGELOG.md)　·　[English](docs/English.md)
 
-## Current source
+> **下载前请看版本**：上面的 APK 是 **0.8.3 Test 3**，安装后名称带 Test 3。去掉后缀的 **BMS Float** 是较新的 S118 源码，尚未发布对应 APK。
 
-The `main` branch contains the **S118** source snapshot:
+## 选哪个版本？
 
-- Version name `0.8.3`, version code `63`
-- Application name **BMS Float**
-- Android 8.0 or later
-- Main package `cn.cellfloat.monitor`
-- Side-by-side builds use an independent preview package, so they can coexist with the main app
+| 想做什么 | 对应版本 | 入口 |
+| --- | --- | --- |
+| 直接安装体验 | 0.8.3 · S61，版本代码 11 | [发布说明与校验文件](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3) · [使用说明](docs/user-guide/BMS-Float-v0.8.3-S61.md#三步上手) |
+| 使用新版仪表、地图浮窗或记住 JBD 密码 | 0.8.3 · S118，版本代码 63 | [下载源码](https://github.com/kemi1412/CellFloat/archive/refs/heads/main.zip) · [自行构建](docs/development/BUILD.md) |
 
-GitHub Releases keep historical APKs and source archives. A release may contain an earlier build than `main`; check the release notes before installing.
+## 骑行时怎么用
 
-## Features
+- **看电池**：在「设备」选择保护板协议，扫描连接。支持极空 JK、蚂蚁 ANT、嘉佰达 JBD 和 DALY A5 的部分型号，具体字段取决于固件。
+- **看速度和里程**：没有连接保护板也能用 GPS 记录骑行。续航估算还需要电池容量和能耗数据。
+- **看导航**：使用悬浮卡片，或在 S118 中[把仪表放到地图上](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#导航时在地图上显示仪表)。
+- **调整仪表**：在 S118 中[编辑布局](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#编辑布局与预览)，也可以导入[主题示例](themes/)。
 
-- BLE battery monitoring for JK, ANT, JBD and DALY A5 boards, depending on board model and firmware
-- GPS speed, trip distance, riding time, range estimates and energy statistics
-- Configurable floating cards, full-screen dashboard, map overlay and lock-screen display
-- Local music, synchronized lyrics, weather, themes and edge panels
-- Virtual companion and optional whale animation packs
-- JBD read-only password flow with optional encrypted per-device password memory
+支持 **Android 8.0 及以上**。首次连接请与厂商应用核对读数。JBD 只读密码流程已做离线测试，仍需在目标保护板上验证。
 
-## Download and build
-
-Published APKs are listed on [GitHub Releases](https://github.com/kemi1412/CellFloat/releases). Unless a release says otherwise, builds use a local/test signing key. The original signing key is not included in this repository. Keep the same signing key and package name if you want to upgrade an existing installation without clearing its data.
-
-The project uses a lightweight Android build script. Requirements: JDK 17, Python 3, Android SDK 34, Android Build Tools (`aapt`, `aapt2`, `zipalign`, `apksigner`), and a tools directory containing `android34.jar` and `r8.jar`.
-
-```bash
-# Offline tests
-bash tests/run.sh
-
-# Main build
-bash build.sh
-
-# Side-by-side build (independent preview package)
-SIDE_BY_SIDE=1 PREVIEW_SLOT=4 bash build.sh
-```
-
-The build script prints the output directory. By default it looks for build tools in `../.speedtools` and stores signing material in `../.cellfloat-signing`; override them with `TOOLS`, `ANDROID_JAR` and `KEYDIR`. Keep signing keys private and out of Git.
-
-## Documentation
-
-| Topic | Document |
-| --- | --- |
-| Current Chinese guide (S118) | [BMS Float 0.8.3 · S118](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md) |
-| Earlier v0.8.3 guide (S61) | [BMS Float 0.8.3 · S61](docs/user-guide/BMS-Float-v0.8.3-S61.md) |
-| v0.8.2 guide | [BMS Float 0.8.2](docs/user-guide/BMS-Float-v0.8.2.md) |
-| Themes and DIY | [Themes](docs/user-guide/THEMES.zh-CN.md) |
-| JBD authentication | [JBD authentication notes](docs/technical/JBD-AUTH.md) |
-| Full changelog | [CHANGELOG.md](CHANGELOG.md) |
-| Release documents | [Release archive](docs/releases/README.md) |
-| Development record | [PROGRESS.md](docs/development/PROGRESS.md) |
-| Test output | [TESTS.txt](docs/testing/TESTS.txt) |
-| All documentation | [Documentation index](docs/README.md) |
-
-## Compatibility
-
-Android 8.0 or later. Board support includes JK, ANT, JBD and DALY A5 variants; available fields vary by model, firmware, GPS conditions and phone system. The JBD password flow has synthetic offline coverage and still needs verification with the target board and firmware. Readings are reference information; confirm battery status with the BMS itself.
-
-## License
-
-[MIT](LICENSE)
+[全部文档](docs/README.md) · [历史版本](https://github.com/kemi1412/CellFloat/releases) · [反馈问题](https://github.com/kemi1412/CellFloat/issues) · [MIT 许可](LICENSE)

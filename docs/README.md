@@ -1,22 +1,25 @@
-# 文档索引
+# BMS Float 文档
 
-本目录集中存放 BMS Float / CellFloat 的使用说明、发布记录、开发记录和测试资料。根目录只保留项目入口、许可证、构建脚本、源码和素材。
+[首页](../README.md) · [第一次使用](../README.zh-CN.md) · [English](English.md) · [下载 APK](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3)
 
 ## 使用指南
 
-- [BMS Float 0.8.3 · S118 使用指南（当前中文）](user-guide/BMS-Float-v0.8.3-S118.zh-CN.md)
-- [BMS Float 0.8.3 · S61 说明（早期阶段）](user-guide/BMS-Float-v0.8.3-S61.md)
-- [BMS Float 0.8.2 使用指南](user-guide/BMS-Float-v0.8.2.md)
+- **安装了 Test 3** → [S61 使用指南](user-guide/BMS-Float-v0.8.3-S61.md#三步上手)
+- **从 main 构建** → [S118 按场景查找](user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#按场景查找)
 - [主题与 DIY 说明](user-guide/THEMES.zh-CN.md)
 
 ## 技术说明
 
+- [构建主应用、并装版或 DIY](development/BUILD.md)
 - [嘉佰达 JBD 只读密码认证](technical/JBD-AUTH.md)
 
 ## 发布记录
 
 - [主更新日志](../CHANGELOG.md)
 - [发布文档索引](releases/README.md)
+
+<details>
+<summary>开发记录、测试资料和历史版本</summary>
 
 ## 开发记录
 
@@ -36,8 +39,11 @@
 
 ## 历史归档
 
+- [BMS Float 0.8.2 使用指南](user-guide/BMS-Float-v0.8.2.md)
 - [0.3.0 说明](archive/README-0.3.0.md)
 - [0.4.0 说明](archive/README-0.4.0.md)
 - [0.5.0 说明](archive/README-0.5.0.md)
 - [0.6.0 说明](archive/README-0.6.0.md)
 - [0.8.3 中文 README 归档](archive/README-v0.8.3-zh-CN.md)
+
+</details>

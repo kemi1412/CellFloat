@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 190" width="1000" height="190" role="img" aria-label="BMS Float · Android / Bluetooth LE">
+  <rect width="1000" height="190" rx="24" fill="#102C33"/>
+  <g transform="translate(23 22) scale(1.35)">
+    <path fill="#69F4C4" d="M28 32H75Q81 32 81 38V70Q81 76 75 76H28Q22 76 22 70V38Q22 32 28 32M85 46H90V62H85Z"/>
+    <path fill="#102C33" d="M55 36L38 57H50L47 72L66 50H54Z"/>
+  </g>
+  <g font-family="Arial, sans-serif">
+    <text x="180" y="100" font-weight="700" font-size="72" fill="#F2FFFB">BMS Float</text>
+    <text x="184" y="142" font-size="23" letter-spacing="3" fill="#9BDED2">ANDROID · BLUETOOTH LE</text>
+  </g>
+  <g fill="none" stroke-linecap="round" transform="translate(808 157)">
+    <path d="M-141 0A141 141 0 0 1 141 0" stroke="#26525B" stroke-width="12"/>
+    <path d="M-141 0A141 141 0 0 1 91 -107.7" stroke="#69F4C4" stroke-width="12"/>
+    <path d="M-115 0A115 115 0 0 1 115 0" stroke="#89BCC1" stroke-width="9" stroke-dasharray="2 13" stroke-linecap="butt"/>
+    <path d="M0 0L62 -74" stroke="#F2FFFB" stroke-width="6"/><circle r="11" fill="#69F4C4"/>
+  </g>
+</svg>

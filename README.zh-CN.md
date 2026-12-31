@@ -1,71 +1,30 @@
-# BMS Float
+# BMS Float · 第一次使用
 
-[English](README.md) | **简体中文**
+[返回首页](README.md) · [下载与版本说明](README.md#选哪个版本) · [English](docs/English.md)
 
-> 安卓电池保护板与骑行仪表：通过低功耗蓝牙读取电池数据，结合 GPS 显示速度、里程和续航，并提供悬浮窗、全屏仪表、地图上层仪表与本地音乐歌词。
+先停车完成设置。只想用 GPS 看速度和里程，可以跳过连接保护板这一步。
 
-[![Latest release](https://img.shields.io/github/v/release/kemi1412/CellFloat?include_prereleases)](https://github.com/kemi1412/CellFloat/releases)
-[![Platform](https://img.shields.io/badge/platform-Android-3ddc84)](https://github.com/kemi1412/CellFloat/releases)
+## 1. 连接电池保护板
 
-## 当前源码
+打开蓝牙，先断开厂商应用或其他版本的连接。在「设备」里选择与保护板匹配的协议，再扫描并连接。按系统提示允许扫描和连接附近设备。首次使用时，分别用厂商应用和 BMS Float 核对电压、电流与电量。
 
-`main` 分支为 **S118** 源码快照：
+**嘉佰达 JBD**：应用询问的是只读密码，不是系统蓝牙配对 PIN。Test 3 仅在当前连接中使用密码。S118 可选择[按设备加密记住密码](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#嘉佰达-jbd-只读密码)，默认关闭。
 
-- 版本名 `0.8.3`，版本代码 `63`
-- 应用显示名称 **BMS Float**
-- 支持 Android 8.0 及以上
-- 主应用包名 `cn.cellfloat.monitor`
-- 并列安装版使用独立预览包名，可与主应用共存
+## 2. 开启浮窗或全屏仪表
 
-GitHub Releases 中的安装包和源码包是历史版本，可能早于 `main`；安装前请查看对应版本的发布说明。
+- **边导航边看电量**：打开首页「悬浮窗」，按提示允许显示在其他应用上层，再切回地图。
+- **把手机当仪表**：在首页进入「全屏仪表」。需要调整方向或布局时，打开底部「仪表」。
+- **只看速度和里程**：允许精准定位，在室外等待 GPS 定位成功。
 
-## 功能概览
+## 3. 排查常见问题
 
-- 支持极空 JK、蚂蚁 ANT、嘉佰达 JBD 和 DALY A5 等保护板协议，实际字段取决于型号与固件
-- GPS 速度、骑行里程、骑行时间、续航估算和能耗统计
-- 可配置悬浮卡片、全屏仪表、地图上层仪表和锁屏显示
-- 本地音乐、同步歌词、天气、主题和四边面板
-- 虚拟伙伴与可选大肥鱼动作包
-- 嘉佰达 JBD 只读密码流程，可选择按设备加密记住只读密码
-
-## 下载与构建
-
-已发布的 APK 请到 [GitHub Releases](https://github.com/kemi1412/CellFloat/releases) 下载。除非发布说明另有注明，构建使用本地或测试签名；仓库不包含作者原签名密钥。保留原应用数据升级时，需要继续使用相同的包名和签名密钥。
-
-项目使用轻量 Android 构建脚本。需要 JDK 17、Python 3、Android SDK 34、Android Build Tools（`aapt`、`aapt2`、`zipalign`、`apksigner`），以及包含 `android34.jar` 和 `r8.jar` 的工具目录。
-
-```bash
-# 离线测试
-bash tests/run.sh
-
-# 主应用构建
-bash build.sh
-
-# 并列安装版构建（独立预览包名）
-SIDE_BY_SIDE=1 PREVIEW_SLOT=4 bash build.sh
-```
-
-构建脚本会输出产物目录。默认从 `../.speedtools` 读取构建工具，把签名材料保存到 `../.cellfloat-signing`；可通过 `TOOLS`、`ANDROID_JAR` 和 `KEYDIR` 调整。请妥善保管签名密钥，不要提交到 Git。
-
-## 文档
-
-| 内容 | 文档 |
+| 现象 | 先检查 |
 | --- | --- |
-| 当前中文使用指南（S118） | [BMS Float 0.8.3 · S118](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md) |
-| 早期 v0.8.3 说明（S61） | [BMS Float 0.8.3 · S61](docs/user-guide/BMS-Float-v0.8.3-S61.md) |
-| v0.8.2 使用指南 | [BMS Float 0.8.2](docs/user-guide/BMS-Float-v0.8.2.md) |
-| 主题与 DIY | [主题说明](docs/user-guide/THEMES.zh-CN.md) |
-| 嘉佰达认证 | [JBD 认证说明](docs/technical/JBD-AUTH.md) |
-| 完整更新日志 | [CHANGELOG.md](CHANGELOG.md) |
-| 发布文档 | [发布记录索引](docs/releases/README.md) |
-| 开发记录 | [PROGRESS.md](docs/development/PROGRESS.md) |
-| 测试输出 | [TESTS.txt](docs/testing/TESTS.txt) |
-| 全部文档 | [文档索引](docs/README.md) |
+| 扫不到保护板 | 蓝牙权限、协议选择，以及厂商应用是否仍占用连接。 |
+| 浮窗里没有读数 | 点首页「查看原因」，分别检查蓝牙连接和 GPS 信号。 |
+| 有电量却没有续航 | 检查容量设置和有效骑行样本，单靠电量百分比不足以估算里程。 |
+| 桌面名称带 Test 3 | 这是发布页的 S61 安装包。S118 需要[从源码构建](docs/development/BUILD.md)。 |
 
-## 兼容性
+## 继续阅读
 
-支持 Android 8.0 及以上。保护板支持极空 JK、蚂蚁 ANT、嘉佰达 JBD 和 DALY A5 等协议；可用字段受板型、固件、定位条件和手机系统影响。JBD 密码流程目前只有合成离线测试，仍需目标板和固件核验。读数仅供参考，请以保护板实际状态为准。
-
-## 许可证
-
-[MIT](LICENSE)
+[已发布的 Test 3 手册](docs/user-guide/BMS-Float-v0.8.3-S61.md) · [S118 功能指南](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md) · [主题与 DIY](docs/user-guide/THEMES.zh-CN.md)
