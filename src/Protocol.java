@@ -13,6 +13,23 @@ final class Protocol {
     static final class Data {
         final int mv,ma,soc,delta,count;
         double temperature=Double.NaN;
+        double mean=Double.NaN;
+        int hottest;
+        Data probes(double... temperatures){
+            double sum=0;int n=0;
+            temperature=Double.NaN;hottest=0;
+            for(int i=0;i<temperatures.length;i++){
+                double v=temperatures[i];
+                if(!(v>=-50&&v<=150))continue;
+                if(n==0||v>temperature){temperature=v;hottest=i+1;}
+                n++;sum+=v;
+            }
+            mean=n==0?Double.NaN:sum/n;
+            return this;
+        }
+        Data copyTemp(Data other){
+            temperature=other.temperature;mean=other.mean;hottest=other.hottest;return this;
+        }
         Data temp(double t){temperature=t>=-50&&t<=150?t:Double.NaN;return this;}
         final double remainingAh;
         final String layout;
@@ -44,7 +61,7 @@ final class Protocol {
         }
         double powerWatts(){return (double)mv*ma/1000000.0;}
         Data withRide(double speed,double distance,double ahPerKm,double range,long seconds){
-            return new Data(mv,ma,soc,delta,count,layout,remainingAh,speed,distance,ahPerKm,range,seconds).temp(temperature);
+            return new Data(mv,ma,soc,delta,count,layout,remainingAh,speed,distance,ahPerKm,range,seconds).copyTemp(this);
         }
         String line(int mask,boolean vertical){
             StringBuilder s=new StringBuilder();
@@ -117,13 +134,13 @@ final class Protocol {
                 // Cells can be absent. Validate the base voltage independently before publishing.
                 int mv=be(4)*10;
                 if(mv<1000||mv>200000||mv<300*u(25)||mv>6000*u(25)){pack=null;return null;}
-                double hot=-100;
-                for(int i=0;i<u(26);i++)hot=Math.max(hot,(be(27+i*2)-2731)/10.);
-                pack=new Data(mv,(short)be(6)*10,u(23),-1,u(25),"JBD",be(8)==65535?Double.NaN:be(8)/100.).temp(hot);
+                double[] probes=new double[u(26)];
+                for(int i=0;i<u(26);i++)probes[i]=(be(27+i*2)-2731)/10.;
+                pack=new Data(mv,(short)be(6)*10,u(23),-1,u(25),"JBD",be(8)==65535?Double.NaN:be(8)/100.).probes(probes);
                 packTime=clock.getAsLong();partial=true;
             }else if(u(1)==4&&recent()&&u(3)==2*pack.count){
                 Data d=cells(4,pack.count,pack.mv,pack.ma,pack.soc,"JBD",pack.remainingAh);
-                if(d!=null){d.temp(pack.temperature);pack=null;return d;}
+                if(d!=null){d.copyTemp(pack);pack=null;return d;}
             }
             return null;
         }
@@ -135,11 +152,15 @@ final class Protocol {
         }
         if(!recent())return null;
         if(u(2)==145&&be(4)>=be(7)&&be(4)<=6000&&be(7)>=300)
-            pack=new Data(pack.mv,pack.ma,pack.soc,be(4)-be(7),0,"DALY",pack.remainingAh).temp(pack.temperature);
-        else if(u(2)==146)pack.temp(u(4)-40);
-        else if(u(2)==147)pack=new Data(pack.mv,pack.ma,pack.soc,pack.delta,0,"DALY",(((long)be(8)<<16)|be(10))/1000.).temp(pack.temperature);
+            pack=new Data(pack.mv,pack.ma,pack.soc,be(4)-be(7),0,"DALY",pack.remainingAh).copyTemp(pack);
+        else if(u(2)==146){pack.temp(u(4)-40);pack.hottest=u(5);}
+        else if(u(2)==147)pack=new Data(pack.mv,pack.ma,pack.soc,pack.delta,0,"DALY",(((long)be(8)<<16)|be(10))/1000.).copyTemp(pack);
         else if(u(2)==148&&u(4)>=2&&u(4)<=48){
             Data d=new Data(pack.mv,pack.ma,pack.soc,pack.delta,u(4),"DALY",pack.remainingAh).temp(u(5)>0?pack.temperature:Double.NaN);
+            if(u(5)>0&&Double.isFinite(d.temperature)){
+                if(pack.hottest<=u(5))d.hottest=pack.hottest;
+                if(u(5)==1){d.mean=d.temperature;d.hottest=1;}
+            }
             pack=null;return d;
         }else return null;
         partial=true;return null;
@@ -210,7 +231,7 @@ final class Protocol {
         int offset=slots==24?0:32;
         Data result=cells(6,slots,integer(118+offset),integer(126+offset),u(141+offset),"JK02 / "+slots+"S",
                 (integer(142+offset)&0xffffffffL)/1000.0);
-        return result==null?null:result.temp(Math.max((short)le(130+offset),(short)le(132+offset))/10.);
+        return result==null?null:result.probes((short)le(130+offset)/10.,(short)le(132+offset)/10.);
     }
     private Data cells(int pos,int slots,int mv,int ma,int soc,String layout,double ah){
         if(slots<2||slots>32||mv<1000||mv>200000||Math.abs((long)ma)>5000000||soc>100)return null;

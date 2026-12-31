@@ -1,6 +1,6 @@
 package cn.cellfloat.monitor;
 
-/** The public panel must stay useful without a BMS and never inherit private fields. */
+/** Legacy public-field restrictions remain separate from the consented dashboard mirror. */
 public final class LockDisplayTest {
     static final int clock=1<<11, speed=1<<8, battery=79;
     static int checks;
@@ -11,6 +11,13 @@ public final class LockDisplayTest {
         return mask;
     }
     public static void main(String[] args){
+        String[] live=new String[11];live[8]="0.0";live[9]="4.2";
+        for(int selected=0;selected<32768;selected++){
+            for(boolean keep:new boolean[]{false,true}){
+                int mask=DashLayout.visible(selected,live,0x7800,DashLayout.keepSlots(false,0,false,keep),false,true);
+                check(mask==(selected & (keep?0x7fff:0x7b00)));
+            }
+        }
         check(visible(0)==clock);
         check(visible(0xffff)==(battery|speed|clock));
         check(visible((1<<9)|(1<<10)|(15<<12))==clock);

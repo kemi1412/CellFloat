@@ -2,11 +2,12 @@ package cn.cellfloat.monitor;
 import android.os.*;
 import android.view.WindowManager;
 
-/** Explicitly opened public panel. No private artwork, custom labels or weather location. */
+/** Read-only live dashboard, explicitly authorized for the lock screen. */
 public final class LockDisplay extends Dashboard {
-    @Override boolean permitted(){return getSharedPreferences("ui",0).getBoolean("keyguard",false);}
-    @Override boolean shown(int id){return DisplayPolicy.lockField(id);}
-    @Override String key(int id){return "public."+id+".";}
+    @Override boolean permitted(){
+        android.content.SharedPreferences ui=getSharedPreferences("ui",0);
+        return ui.getBoolean("keyguard",false)&&ui.getBoolean("mirrorLock89",false);
+    }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         syncPublicWindow();

@@ -13,10 +13,10 @@ final class Telemetry {
     boolean ready;
     Telemetry(Context c,SharedPreferences prefs){context=c;p=prefs;}
     void select(String device){deviceKey=device+".";key="samples."+device;warning="";recorded=spoken=0;}
-    void record(Protocol.Data d,long now){
+    void record(Protocol.Data d,long now,double speed){
         if(recorded==0||now-recorded>=5000){
             recorded=now;
-            String rows=p.getString(key,"")+System.currentTimeMillis()+","+d.mv+","+d.ma+","+d.temperature+";";
+            String rows=p.getString(key,"")+System.currentTimeMillis()+","+d.mv+","+d.ma+","+d.temperature+","+speed+","+d.delta+","+d.mean+","+d.hottest+";";
             int cut=rows.indexOf(';');
             if(rows.split(";").length>360)rows=rows.substring(cut+1);
             p.edit().putString(key,rows).apply();

@@ -443,3 +443,294 @@
 - `bash tests/run.sh` 全部通过，其中 87 项 JBD 认证帧与状态检查通过。测试均为离线合成数据。社区 ESPHome 实现仅作协议参考；尚未在实体板、Android 模拟器或实体手机验证 MAC 字节顺序、固件差异和认证行为。
 - Test 3 使用单独的本地签名目录构建。APK 通过 v2/v3 签名、zipalign、包名/版本/入口、DEX、ZIP CRC 与重复路径检查；SHA-256 为 `ca077a3ff9656dff1858af853b3e32aa93b429ee149d5017f465e5a0d44197d1`。完整源码 ZIP 已生成并校验 155 个文件，过滤签名密钥、APK、构建缓存和发布暂存目录。安装及运行验证未进行。
 - 本阶段 APK、源码 ZIP、进度记录与 SHA-256 清单已放入本地 release-assets 暂存目录。源码已推送至 GitHub `main`，提交 `e18a370`；`v0.8.3` Test 3 prerelease 已创建并上传 APK、源码 ZIP、进度记录和 SHA-256 清单。正式覆盖包仍需作者原签名。
+
+## S62 · 0.8.3 测试阶段，继承 S61（22379c1）
+- FloatBar、FloatHandle 合并同帧拖动，结束时提交末位置。Dashboard、PhotoTheme、Frost 在导图时按色相和亮度生成主题、卡片和强调色，保留手动覆盖。
+- SkyFace、Stickers、art、res 替换内置背景和角色，原编号映射到猫、熊、熊猫和兔。用户文件不变。
+- git diff --check 通过。首次资源目录缺失已修复，重新构建和离线测试中，尚无真机帧耗时和导图核验。下一步接入导航和四向面板。
+
+## S63 · 0.8.3 Test 4，继承 S62
+- AndroidManifest、build.sh、Dashboard、Overlay、FloatBar、FloatHandle 接入三款地图的桌面启动入口和仪表返回浮签。独立包名 cn.cellfloat.monitor.preview4，本地测试签名。
+- 新增 RidePanels、RideGeometry、RouteNotice、RideGeometryTest，更新 tests/run.sh。全屏实况四边手势、固定标题、滚动内容、地图常驻或导航通知摘要、系统媒体控制、复用 AudioDeck 本地音频。权限和验收步骤见 TEST4.zh-CN.md。
+- S62 和 S63 均编译成功。S63 离线测试全部通过，含 9504 项面板方向和位移检查。APK 通过 v2/v3 签名、4 字节对齐、包名与入口、DEX、资源和 ZIP CRC 检查。SHA-256 为 ccbdb8fd3bb4582396bf9baf740eaea486b11afbaecd6ab96ecbbc0fb33b8992。
+- 未真机、模拟器验证。下一步在各系统测试拖动帧率、三款地图任务恢复、权限、导航通知格式、音频焦点和大字体适配。没有系统级嵌入完整第三方界面或强制保活。未推送 GitHub，未生成原签名覆盖包。
+
+## S64 · 0.8.3 Test 4，继承 S63
+- Dashboard、DashLayout、Main 为实况仪表单独默认保留选中的缺失读数，以 — 占位，支持手动关闭。编辑样例和锁屏保留原规则。
+- RideGeometryTest 增加横屏月岭缺数据时的回归测试。git diff --check 通过，待连同下一阶段一起执行测试、编译及验证签名，未实机验证。下一步更新边缘层。
+
+## S65 · 0.8.3 Test 4，继承 S64
+- 修改 AndroidManifest（versionCode 12）、Dashboard、RidePanels、RideGeometry、RideGeometryTest、TEST4.zh-CN.md。底层仪表始终占满实况可用区。边缘层独立存储，细线仅滑出，沿边移动入口和标题，宽高可调，横竖屏分别保存。每边任选 13 种内容，含独立图片与文字、天气、速览、名句、时钟和秒表。
+- tests/run.sh 全通过。含月岭横屏 2047 种离线字段选择，手势方向和 200901 组位置，9504 项边缘位移检查。构建、签名 v2/v3、zipalign、CRC、DEX 通过，包名和证书与 S63 Test 4 相同。APK SHA-256 为 09e443462c818727fb34ddfd8ce7da6e2b78b203f1c8ebc1492d8c4ceadba78e。
+- 尚未在手机或模拟器安装。后续实测系统手势竞争、刘海屏、横竖切换、图文滚动及读数恢复。一次展开一块，秒表仅保留在当前实况会话。无正式签名或远程发布。
+
+## S66 · 0.8.3 Test 4，继承 S65
+- RidePanels、RideGeometry、RideGeometryTest 调整方向判定，预建内容，扩大触区，按松手速度和剩余距离收放，沿边拖动松手时保存，右下角拉伸取代弹窗。
+- diff 空白检查通过，待和导航阶段一起编译测试。未上机，无法量化帧率。下一步实现小窗导航。
+
+## S67 · 0.8.3 Test 4，继承 S66
+- AndroidManifest versionCode 13、Dashboard、MapMirror、RidePanels、RouteNotice、TEST4.zh-CN.md。选择通知来源不跳转，原全屏切换独立为可选内容。Android 14+ 增加经系统授权的本地单应用共享预览，支持停止、提示画面可能暂停，后台查询导航通知。
+- S66、S67 编译通过。tests/run.sh 离线通过，包含方向、轻扫、速度、尺寸与布局。S67 APK v2/v3、对齐、CRC、DEX、清单通过，证书与 S65 相同。SHA-256 为 84eb24dd500c812540e484bdc8fde94f23602c36525e25d8287140148d86dd7d。
+- 未真机或模拟器测试。后续验证授权、后台地图是否停帧、收起和结束共享、拖动帧率。共享非交互式，单应用选项取决于系统，不能保证持续刷新。无正式发布。
+
+## S68 · 0.8.3 Test 4，继承 S67
+- 修改 RidePanels、RideGeometry、RideGeometryTest、AndroidManifest、TEST4.zh-CN.md。四边白条和触摸区域同步跟随面板移动，展开后同一白条反向收回。支持不松手折返、动画中接手与原滑动路径回划，保留标题和右下角手势。versionCode 14。
+- tests/run.sh 全部通过，含四边往返、折返、方向和 9504 项位移检查。APK 通过 v2/v3、对齐、ZIP CRC、DEX 检查，签名与 S67 相同。SHA-256 为 ab0a6f9b595995813b249705604fb5cdeb92bf21276c15cab468abd36c51ab0c。
+- 无真机或模拟器手势测试，待验证不同系统的边缘返回手势、面板内滚动和快速折返。未发布。
+
+## S69 · 0.8.3 Test 4，继承 S68
+- AndroidManifest versionCode 15，Main、Dashboard、SkyFace、Frost、art、res/drawable-nodpi、TEST4.zh-CN.md。增加落日海岸、极光雪峰、青山云海、樱花湖畔、星夜沙丘、雨夜都市，保留月岭。首页横滑画廊，编辑器按名称选择。七款共享风景布局及透明度，配色随主题变化。源码附 SVG 和生成脚本。
+- tests/run.sh 全通过。APK 七张图片均为 1600×1000。v2/v3、zipalign、ZIP CRC、包名及 S68 签名一致性检查通过。APK SHA-256 为 0bf3ceb308b7e077cd402b1c033daa131c5aaf93a58ea0cab410fb255ba10c5f。
+- 预览为背景拼图。尚未在手机或模拟器验证实际仪表显示，后续核对刘海、横竖屏裁切和自定义颜色。未远程发布。
+
+## S70 · 0.8.3 Test 4，继承 S69
+- AndroidManifest、Dashboard、RidePanels 增加系统相邻启动请求、分屏保持可见时刷新仪表、共享停帧时缩短预览容器，以及随风景、照片和普通主题变化的面板配色和圆角。
+- git diff --check 通过。编译及离线回归待与播放器共同复核。未真机验证，系统可忽略分屏请求。没有克隆地图、虚拟机或后台强制绘制。下一步增加本地播放器。
+
+## S71 · 0.8.3 Test 4，继承 S70
+- AndroidManifest versionCode 17、RidePanels、MusicPanel、MusicService、Lyrics、LyricsTest、tests/run.sh、TEST4.zh-CN.md。内置多选播放列表、封面、歌手、进度与定位、LRC 同步歌词、后台播放和通知控制。系统媒体键和原本地音频槽位保留。
+- tests/run.sh 全部通过，含歌词毫秒、重复行、偏移与回跳。签名 v2/v3、S69 证书一致、zipalign、DEX、CRC、清单通过，SHA-256 22245f55d03475f03b243cfa559867cb4830f18dc06a43c72f105f57e858f37f。
+- 未真机或模拟器验证。需验证厂商分屏、地图持续刷新、编解码器、通知权限、蓝牙音频焦点和小窗口显示。未发布远程版本。
+
+## S72 · 0.8.3 Test 4，继承 S71
+- AndroidManifest versionCode 18，应用和 Main 明确声明可调整窗口。RidePanels、Dashboard、Overlay、FloatBar、FloatHandle 和 TEST4.zh-CN.md 增加「地图上显示仪表」。地图在前台，小仪表显示速度、电量、电压，沿用主题，支持拖动、横竖屏分别保存、点击返回。保留旧分屏和全屏切换功能。
+- tests/run.sh 离线回归通过，v2/v3、对齐、DEX、ZIP CRC、S71 签名一致。APK SHA-256 为 f5de1c859ff9789a4a887e619574b3d47fef071b329b3eb1f95675022880b95c。
+- 没有 Android 设备实测。无法判断原分屏提示由哪个应用或系统触发，未强制分屏。后续实测三款地图、悬浮权限、定位与旋转。未远程发布。
+
+## S73 · 0.8.3 Test 4，继承 S72
+- AndroidManifest、Dashboard、RidePanels、Overlay、FloatHandle、FloatBar、TEST4.zh-CN.md，删除 MapMirror 服务及权限、分屏入口、重复切换选项。保留通知摘要与地图浮窗，旧面板编号映射至新选项。
+- 三个地图按钮直接显示，先添加浮窗再启动地图，显示失败时提示。小仪表增加拖动标识，禁用该卡片的长按菜单，保留普通浮窗菜单。
+- 初编发现 Toast 上下文错误已修正。git diff --check 通过，构建和实机覆盖待核验。下一步接入在线歌词。
+
+## S74 · 0.8.3 Test 4，继承 S73
+- AndroidManifest versionCode 20、LyricSearch、MusicPanel、TEST4.zh-CN.md。手动发起 LRCLIB 查询，可编辑曲名与歌手、按时长选版、离线缓存、覆盖确认、保留本地导入。仅检索带时间标签的版本。
+- S73/S74 编译通过，tests/run.sh 全通过。独立请求 LRCLIB 公开测试曲，16 份带时间标签的结果均由项目 Lyrics 解析成功。APK v2/v3、与 S72 签名一致、ZIP CRC、DEX 和对齐通过；核对清单与 DEX 已无屏幕共享组件。SHA-256 为 f31450700a7c014a6e1da44fb18d6bffbaf28f11920fc4f430cb72e6d53c4202。
+- 未在 Android 手机上验证悬浮窗权限、地图启动、触摸及手机网络可用性。未远程发布。
+
+## S75 · 0.8.3 Test 4，继承 S74
+- AndroidManifest.xml（versionCode 21）、res/values/slide.xml、src 下 Dashboard、SlideDashboard、RidePanels、RideGeometry、FloatBar、FloatHandle、Overlay，另含 tests/RideGeometryTest.java 和 TEST4.zh-CN.md。
+- 移除地图上的三项小仪表。左侧短条上下调位、右滑松手进入完整实况仪表，复用原主题、参数、头像和四边面板。右侧双线向左跟手收回，仪表任务退到后台。单线与双线错开。
+- 构建及 tests/run.sh 通过，含 2047 种参数选择、200901 个边缘位置、整屏手柄避让、9504 项面板移动检查及歌词测试。APK 与 S74 签名一致，v2/v3、对齐、CRC、清单和 DEX 检查通过。SHA-256 为 be5e3e05103983da59edd20b8b5701c5c80a8597e2c90f83925766c4708af64f。
+- 无 Android 真机，未验证三款地图实机切换、后台启动限制、帧率与蓝牙连续性。展开时仪表占前台，地图可能暂停刷新。下一步在手机上反复展开收回、检查横竖屏及手势返回冲突。未远程发布。
+
+## S76 · 0.8.3 Test 4，继承 S75
+- AndroidManifest.xml（versionCode 22）、src 下 MusicPanel、LyricView、Lyrics、LyricSearch、TrackQuery、RidePanels、Dashboard、SlideDashboard、MusicSpace、NowPlaying，tests/MusicTest.java、tests/run.sh 与 TEST4.zh-CN.md。
+- 缩小面板菜单图形及播放控件，多行同步歌词分配剩余空间并渐变滚动。左滑内嵌歌单、右滑返回，保留进度条拖动。预填搜索词去掉常见下载编号和音质尾缀，带歌手无结果时再搜歌名。实况仪表在空位显示歌名、歌词、播放暂停和装饰波纹，支持记忆中屏开关。
+- tests/run.sh 全通过，含 12 组搜索词、歌词前后行与跳转、截图布局及 5000 组随机避让检查。编译、与 S75 同证书、v2/v3、对齐、CRC、DEX、备用包一致性通过。APK SHA-256 为 ff2bb12204da3c286591c85d007a00cc4cf99235fb3a7e3859fd78f6b436a664。
+- 未实测 Android 真机触摸、动画帧率、实际歌曲的在线命中率。波纹跟播放进度，无音频采集。下一步在不同屏幕测试歌单与拖动冲突、长歌词和不同主题对比度。未远程发布。
+
+## S77 · 0.8.3 Test 4，继承 S76
+- AndroidManifest.xml（versionCode 23）、src 下 MusicPanel、NowPlaying、LyricView、MusicSpace、MusicStyle、MusicSpectrum、AudioBands、MusicWave，tests/MusicTest.java、tests/run.sh 及 TEST4.zh-CN.md。
+- 去掉中屏背景，扩大歌词和波纹空间，加入上下曲按键。中屏设置可预览四种频谱样式、关闭波纹，使用色盘、RGB 滑块、主题色或彩虹歌词。额外解码当前本地音频，按播放位置读取 24 频段 FFT 数据，不需要录音权限。
+- tests/run.sh 全通过。四档采样率的静音、音高、强度测试，截图位置模拟（488 × 429 像素），5000 组随机避让测试通过。编译、S76 同证书、v2/v3、对齐、DEX、权限、CRC、备用安装包校验通过。APK SHA-256 为 e9b22fd0c9ca460006123d6f6bd3534a317e826a11caa33246b9e23133a1cf87。
+- 未用 Android 真机验证实际音频解码、视听同步、触摸与功耗。设备或文件不支持并行分析时可能没有波纹。下一步在真机测试常见格式、切歌与拖动进度、后台切换及长时间帧率。未远程发布。
+
+## S78 · 0.8.3 Test 4，继承 S77
+- AndroidManifest.xml（versionCode 24）、art/scenery.py、art/metro.svg、res/drawable-nodpi/metro.png、src 下 MusicPanel、MusicStyle、MusicService、NowPlaying、TEST4.zh-CN.md。
+- 去除雨夜城市背景中央的塔与青色灯带。歌名右侧独立设置入口，底部中屏键一键切换并记忆。默认在歌曲成功启动后自动显示，暂停可继续，停止时清除。
+- tests/run.sh 全部通过，核对 SVG 仅移除两条路径，预览背景，APK 内 PNG 与新资源逐像素一致。S77 同证书、v2/v3、对齐、DEX、CRC 和备用包校验通过。APK SHA-256 为 ea3861eadbf94f616ddbb8fc8fb1534c1a9d59c1de7e432d63e79e544a58ee9d。
+- 未在 Android 真机实测点按、首次播放及暂停恢复。下一步真机回归不同屏宽下的播放器设置与中屏状态。未远程发布。
+
+## S79 · 0.8.3 Test 4，继承 S78
+- AndroidManifest.xml（versionCode 25）、src 下 NowPlaying、Lyrics、LyricView、tests/MusicTest.java、TEST4.zh-CN.md。中屏任意歌词行上下拖动，预览后松手按 LRC 时间定位，不加按钮。轻点、多指、切歌取消跳转。
+- 离线歌词定位及 tests/run.sh 全部通过，编译、S78 同证书、v2/v3、对齐、DEX、CRC 和备用包通过。APK SHA-256 为 c8651b839af21bb6d8b3045b7baddc4c66b21323045e09d7a62c90738612dc14。
+- 无 Android 真机验证手感，下一阶段增加地图上层只读仪表与触摸避让。未远程发布。
+
+## S80 · 0.8.3 Test 4，继承 S79
+- AndroidManifest.xml（versionCode 26）、src 下 FloatBar、FloatHandle、Overlay、RidePanels、RouteNotice、MapLayout、MapReadings，tests/MapLayoutTest.java、tests/run.sh、TEST4.zh-CN.md。
+- 从左侧面板进入地图后用单个不可触摸的读数窗叠加已选仪表参数。竖屏上移，横屏靠左，沿用配色与单位。外部按下提示触发隐藏、淡化或缩点，也可固定透明度或仅留侧条。可设置等待时间、可选所选地图导航通知检测。点侧条切换读数，右滑完整仪表。包含 S79 歌词手势。
+- 编译、tests/run.sh、480 组布局、两张参考图位置与透明度边界模拟通过。与 S78、S79 同证书，v2/v3、DEX、对齐、CRC 和备用包通过。APK SHA-256 为 eb5874db33c96745a4cb7954fe48b0ff2ea10ab8bf9e1563d099b47db80eea97。
+- 无真机验证。普通悬浮窗只获取外部按下提示，无法得知跨应用抬手时间。长拖可能提前恢复，地图与厂商可能限制叠层或触摸。通知检测不等同前台应用识别。下一步在三款地图实测横竖屏、锁屏、穿透和计时恢复。未远程发布。
+
+## S81 · 中文项目说明，基于 S80
+- 更新 README.zh-CN.md，在 README.md 中文部分增加入口。包括用途、数据来源、三种仪表模式、权限、兼容性、快速上手、构建和反馈。保留 Test 3 历史下载链接。
+- 仅文档更新。核对 S80 校验清单、仓库内链接及源码归档。应用版本仍为 S80 Test 4，未重新编译或远程发布。真机兼容性验证仍待进行。
+
+## S82 · 0.8.3 Test 4，继承 S81 文档与 S80 应用
+- AndroidManifest.xml（versionCode 27）、src/MusicSpace.java、src/NowPlaying.java、src/LyricView.java、tests/MusicTest.java、TEST4.zh-CN.md。解除竖屏歌词中心的四分之一屏高限制，向上利用空白，按可用高度分配歌词和波纹，前奏突出首句，保留原卡片、横屏和小播放器布局。
+- 589 × 1280 截图位置模拟，按密度 1.47 估算，音乐区域从 182 增至 370 像素高，关闭波纹时歌词区域从 84 增至 256 像素。五档密度及 5000 组横竖屏随机布局检查、tests/run.sh 通过。编译、S80 同签名、v2/v3、对齐、DEX、CRC、备用安装包校验通过。APK SHA-256 为 909955fef091494048b1e840193b3bfabafff96dd75ed1f6516a00a25ef22294。
+- 尚未用 Android 真机检查长句可读性和拖动手感。下一步核验不同屏幕密度和歌词文件。未远程发布。
+
+## S83 · 0.8.3 Test 4，继承 S82
+- AndroidManifest.xml（versionCode 28）、src/RideStats.java、src/Monitor.java、tests/RideTest.java、TEST4.zh-CN.md。按匹配 GPS 路段积分带符号电流，计算净消耗，排除异常能耗。两项读数共用历史与本次行程加权结果，保留旧行程，新增配对数据存储。
+- tests/run.sh 及 79 个行程检查通过，模拟 36 km/h、18 A、60 Ah 后滑行，约 2 km/Ah 与 120 km。编译、S82 同签名、v2/v3、CRC、对齐通过。APK SHA-256 为 f23b7d0b9af395817f05f1c6b9d5b6af2164efaf1a72c0ae3e1046727701c1f5。
+- 无真车验证，过滤阈值为经验值，依赖保护板量程和 GPS 数据。下一步增加地图完整横屏仪表。未远程发布。
+
+## S84 · 0.8.3 Test 4，继承 S83
+- AndroidManifest.xml（versionCode 29）、src 下 Dashboard、LyricView、NowPlaying、FloatBar、MapReadings、MapFrame、MapDashboard，tests/MapLayoutTest.java、tests/run.sh、TEST4.zh-CN.md。默认完整模式复用实况仪表与音乐绘制，横竖屏均按横屏摆放，主体只读，顶部拖动、右下缩放，方向独立记忆，地图按下缩小淡化。设置可切回紧凑卡片。包含 S83 能耗修正。
+- tests/run.sh 全部通过，含 12000 组完整浮窗移动、等比缩放及保存恢复模拟和 480 组紧凑布局。编译、S82/S83 同证书、v2/v3、对齐、CRC、DEX 和备用安装包通过。APK SHA-256 为 2d5686c4faf665c55deecfc75a3a57b0a82569837b644efc92141009e6788601。
+- 未在手机或实车验证。悬浮窗基于系统外部按下提示与定时器，长拖可能提前恢复，无法自动识别地图实时路线位置。后续需检查地图穿透、真实读数和低端机动画性能。未远程发布。
+
+## S85 · 0.8.3 Test 4，继承 S84
+- AndroidManifest.xml（versionCode 30）、src 下 MusicSpace、LyricView、NowPlaying、tests/MusicTest.java、TEST4.zh-CN.md。竖屏中屏歌词改为三行，单独预留标题间距，滑动定位范围与文字区一致。
+- tests/run.sh 通过，含五档显示密度和频谱开关组合。编译、S84 同签名、v2/v3、对齐、CRC 通过。APK SHA-256 为 b9998b8741f0fd2b8a1c23f818da7b54e438e67fd1fac443739fe76cf737ebbe。
+- 未在安卓真机测试。下一步加入授权音乐库导入、受保护格式跳过以及官方客户端入口。未远程发布。
+
+## S86 · 0.8.3 Test 4，继承 S85
+- 修改 AndroidManifest.xml（versionCode 31，声明客户端可见性）、src 下 MusicCatalog、MusicLibrary、MusicPanel、MusicService、Dashboard、RidePanels、tests/MusicCatalogTest.java、tests/run.sh 和 TEST4.zh-CN.md。
+- 增加用户授权的系统音频扫描、12 种来源归类、指定文件夹递归导入、追加或替换。根据系统 DRM 标志及专用格式置灰，区分播放失败，跳过不可用曲目并限制重试。增加官方客户端入口，沿用系统媒体控制。保留 S85 竖屏歌词调整。
+- tests/run.sh 通过，含 12 个来源、5000 首曲目及 16388 次队列切换模拟。测试 APK 构建成功，签名与 S84 一致，通过签名、对齐、ZIP 校验和 DEX 类检查。SHA-256 为 9fd2b04e6c0ae90232edf76b5621fda4181e385034ed4f73f454caedf6f0c495。
+- 来源识别依赖可见目录和系统索引，私有缓存可能不可见，不解密，无平台曲库直接串流。下一步在真机核验权限、目录、解码失败切换、歌词间距和客户端唤起。未远程发布。
+
+## S87 · 0.8.3 Test 4，继承 S86
+- AndroidManifest.xml 版本号 32。修改 src 下 Dashboard、Frost、SkyLayout、SkyFace、MusicPanel、NowPlaying、RidePanels、MusicLibrary、Weather，新增 ForecastHour、ForecastView、tests/ForecastTest.java，更新 tests/run.sh 和 TEST4.zh-CN.md。
+- 背景延伸到缺口，读数保留安全边距。风景主题竖屏缩小速度卡，调细参数文字层级，GPS 换成速度表图标。播放器改用齿轮，歌名下增加歌手。四面板可并存，标题对称居中，顶部默认每日名句。天气增加矢量场景和最多六小时预报，按设备时区显示。
+- 移除内置库的外跳选项。系统媒体控制保留外部应用入口。未接入网易云受保护的在线播放曲库，当前仅可播放用户授权的本地文件。
+- tests/run.sh 全部通过，包括 65536 种风景布局、9504 次边缘移动检查、5000 个随机音乐区域和新增预报时间与异常值测试。APK 编译、v2/v3、对齐、包名版本、DEX 及 ZIP 校验通过，与 S86 同证书。SHA-256 为 daf47e85f196399cc53925a3b7bd94efc8d2c8234d620d98a0c698e24ac32c6b。
+- 未发布到远程。下一步真机验证刘海屏沉浸、浮窗重叠触控、歌手排版和 Open-Meteo 实况更新。当前环境无可用安卓真机，未实测安装或联网预报。
+
+## S88 · 0.8.3 Test 4，继承 S87
+- 修改 AndroidManifest.xml（versionCode 33）、src/Dashboard.java、tests/run.sh 和 TEST4.zh-CN.md，新增 src/LayoutDraft.java、tests/LayoutDraftTest.java。
+- 编辑页调整位置及大小先进入内存草稿，页面返回和系统返回丢弃未生效的排版。预览栏增加「生效」和「还原默认布局」。还原仅预览当前方向、组合及主题各读数状态的布局，含共用尺寸。保留显隐、主题和样式。实况形象拖动仍即时保存。
+- tests/run.sh 通过，含草稿丢弃、批量保存、还原范围、重排和跨方向隔离。APK 编译成功，与 S87 同包名及签名，v2/v3、对齐、DEX 功能与按钮文本、ZIP 完整性校验通过。APK SHA-256 为 3e5b638632a5f02a96c4d6290230d46bf24185865c1cfe29c6e7db5a66b068dd。
+- 未在真机验证升级及触摸。下一步真机核验误拖后返回、旋转、还原及生效后的实况排版。未远程发布。
+
+## S89 · 0.8.3 Test 4，继承 S88
+- 修改 AndroidManifest.xml（versionCode 34）、src 下 Dashboard、LockDisplay、Main、tests/LockDisplayTest.java 及 TEST4.zh-CN.md。锁屏经单独授权共用实况组件、风景、位置、图片、天气与只读中屏音乐。保留系统锁、轻点退出与公开通知的原有限制。
+- tests/run.sh 通过，含 70733 项锁屏及读数规则检查。Test 4 APK 同证书、v2/v3、对齐和 ZIP 校验通过，SHA-256 为 46f10d05b08a652d0658f5a05e4e9332a4ccd00c535b344c4918b4e5642e1d57。
+- 尚未真机测试厂商锁屏、定位和亮屏行为。未远程发布。下一步扩展 DIY 和跨应用模板。
+
+## S90 · 主应用 0.8.3 Test 4 与独立 CellFloat DIY 0.1，继承 S89
+- 修改 AndroidManifest.xml、build.sh、src/Dashboard.java、src/Frost.java、tests/run.sh 和 TEST4.zh-CN.md。新增 StudioManifest.xml、res/drawable/studio_icon.xml、src 下 ThemeFile、ThemeExchange、ThemeControls、tests/ThemeFileTest.java、THEMES.zh-CN.md、themes 下三份示例。
+- 主应用和零权限独立编辑器共用预览与渲染，支持全局和单卡渐变、边缘、高光、留白、变换与标题单位显示。通过系统文件选择器双向交换 .cftheme v1，限定外观字段与当前两套组合。文件不含私人图片、位置信息、歌词或授权状态。
+- tests/run.sh 全套通过，示例追加后单独重跑了 ThemeFileTest。校验了三份示例往返、私有字段排除、类型范围、错误版本、重复项、超限及跨组合拒绝。两份 APK 均通过编译、签名 v2/v3、对齐及 ZIP/DEX 检查。主应用版本码 35，同 S89 签名，SHA-256 为 2ada7777c06d4a865acfcb82c8d396e4bbc6fa9c3a505d15c51f78236bd92ab5。独立版包名 cn.cellfloat.studio，SHA-256 为 fe6ee3fbab703a7c70bc9351b9947af6f38b5f3e86594ed476e641760f645be3。
+- 未真机实测跨应用系统文件选择器、渲染和锁屏，未远程发布。下一步实机核验、完善字体与刻度、模板缩略图和可选资源打包，见 THEMES.zh-CN.md。
+
+## S91 · 0.8.3 Test 4，继承 S90
+- AndroidManifest.xml 版本码 36。修改 Dashboard、Main、Monitor、RidePanels、TripSource、RideStats、新增 RideBook、RideMeter、RideReport、tests/RideMeterTest.java，更新 tests/run.sh、TEST4.zh-CN.md。
+- 新增每设备行程汇总、均速和最高速度、60 秒双向功率图、峰值及能量估算、覆盖率、极性校准、仪表实时功率侧窗。保留原续航算法。未保存轨迹或添加权限。
+- tests/run.sh 通过，含极性、能耗与丢样检查。修正停监测时切回 GPS 分组后重新编译。APK 通过 v2/v3 签名、同证书、对齐及压缩包校验。SHA-256 为 c4ec85f16db4d0b04c9435e02c5ca7cecfdb56ccae226f0cbb7a287ea57cd62c。
+- 未真机核验电流符号、断连、定位与历史记录，未远程发布。下一步增加可选的数据联动仪表和 DIY 预览。
+
+## S92 · 主应用 0.8.3 Test 4 和独立 CellFloat DIY 0.2，继承 S91
+- AndroidManifest.xml 版本码 37，StudioManifest.xml 版本码 2。更新 Dashboard、SpeedDial、ThemeFile、新增 RideLight、RideLook、themes/Pulse.cftheme。更新测试 SpeedDialTest、ThemeFileTest、run.sh，增加 RideLightTest。更新两份中文指南。
+- 新增双弧速度表、速度或功率灯带、电量与速度描边提示、实况仪表亮度、里程卡切换移动均速、编辑器循环或手动试车。保留真实读数，默认联动关闭。新增模板参数，不传递本机亮度和放电方向。不接入整车控制与竞速。
+- tests/run.sh 通过，包括 8688 项表盘检查、功率符号、警示优先级、缺失数据、四份模板往返。两个 APK 均通过签名、证书延续、对齐、DEX 和 ZIP 检查，独立版未声明权限。主应用 SHA-256 为 ba57aae8d271f27cfd600a6df999e1ea45dc436882e0cbfe6eedef730a260c88，DIY 为 f22505e584c25a48f5082dbdd3e92e950c8960ff9e3036d35ec331a91acbaede。
+- 当前无 Android 真机或模拟器，尚未核验触控、耗电、模板互传、硬件功率及 GPS 联动效果。未远程发布。下一步按实际设备复核能耗覆盖与视觉效果。
+
+### S93 · 0.8.3 Test4 (38) · 接续 S92
+- 修改 MusicLibrary、MusicPanel、MusicStyle、MusicService、LyricSearch，新增 MusicRules、LocalLists 和 MusicRulesTest，更新 tests/run.sh、清单与中文说明。
+- 本机媒体扫描过滤已知短音频、语音、铃声等。文件夹扫描使用路径、扩展名与文件名，手动选择不受限。播放后异步检索 LRCLIB 同步文本，核对歌名、歌手和时长，切歌及手动歌词优先。增加本地多歌单管理、去重添加、排序、移除及队列替换。
+- tests/run.sh 通过，含过滤和歌词匹配边界；APK 编译、v2/v3、与 S92 同证书、对齐及归档检查通过。未实测真实媒体库、在线命中率和手机权限。下一阶段处理地图浮窗交互和大小。
+
+### S94 · 0.8.3 Test4 (39) · 接续 S93
+- 修改 MapDashboard、NowPlaying、Dashboard、MapReadings、MapFrame、MapLayoutTest、清单、中文指南和 README。
+- 完整导航浮窗展开时支持音乐控制、同步歌词拖动、主要读数放大和里程切换均速。轻点顶条切换穿透，外部触摸自动缩小避让，过滤自身窗口的外部触摸提示。保持锁屏播放器只读和紧凑卡片穿透。
+- 横竖屏各自保存展开宽度与缩小比例，两个状态均可拉角调整，缩小时拉角不更改展开尺寸。
+- tests/run.sh 通过，包含 12000 组几何模拟，每组验证 5 档缩小尺寸及中间帧。最终 APK 编译、v2/v3 签名、S93 同证书、对齐、ZIP 检查和 git diff --check 通过。尚未真机测试地图触摸分发、缩放手感或歌词服务，后续需在目标手机上验证权限和各地图兼容性。
+
+### S95 · 0.8.3 Test4 (40) · 接续 S94
+- 修改 Main、RideReport、AndroidManifest、TEST4 指南及 tests/run.sh，新增 RidePlot、TraceData 和 TraceTest。保留 RideBook 和 Telemetry 存储与采样逻辑。
+- 历史曲线修复路径默认填充造成的三角色块，以真实时间绘制四条分色曲线，支持分设备、时间范围、四图联动查数及采样统计。超过 12 秒断线。骑行页增加实时双向功率图、能量收支和配对覆盖，纯 GPS 隐藏无用电池区。
+- 行程记录支持时间筛选、三种排序、相对里程条、行程间比较、详情切换及查看仍保留的同期曲线。放电方向可离线设置。未扩大采样留存范围。
+- tests/run.sh 通过，包含乱序、缺测、长间隔、时间选择、功率换算、行程筛选与排序。最终测试包编译及 v2/v3 验签、与 S94 同证书检查、对齐和 git diff --check 通过。无安卓设备，未实测视觉、手势、实车数据。下一步在手机复核大字号排版和曲线拖动。
+
+### S96 · 0.8.3 Test4 (41) · 接续 S95
+- 修改 Protocol、Telemetry、Monitor、TraceData、RidePlot、RideMeter、RideBook、RideReport、RidePanels，新增 RideGo，更新 BoardsTest、TraceTest、清单和试用指南。
+- 新增最大压差与同期 GPS 速度，旧峰值不冒充均温。支持 JK02 两路、JBD 有效 NTC 均值，DALY 单探头均值。记录行程峰值及实际可用的探头号。保护板未提供电芯与探头一一映射。
+- GO 可拖动、分方向记忆、手动开始结束及恢复自动记录，兼容旧行程。离线测试包含均值、编号、峰值、旧记录和新增采样。tests/run.sh、APK 编译、签名与 S95 一致性、对齐和包校验通过。未真机验证 GPS 及各型号探头布线。下一步全屏特效。
+
+### S97 · 0.8.3 Test4 (42) · 接续 S96
+- 新增 DashEffects、EffectMotion、EffectMotionTest，修改 Dashboard、RidePanels、RideGo、tests/run.sh、清单与指南。
+- 主应用实况仪表独立 Canvas 层，15 种可预览效果，含 7 个发射位置的顺序彩色烟花、反弹泡泡和游鱼。可调速度、密度、透明度及避开读数，默认关闭。编辑器工具栏、长按 GO 或仪表空白处均可设置。不占用地图浮窗和锁屏。
+- tests/run.sh 包含反弹边界、发射顺序、各密度数量及 S96 数据测试，全部通过。APK 编译、v2/v3 验签、同 S96 证书、对齐及 git diff --check 通过。未测真机帧率、耗电、画面和手势；后续需实车核实探头和定位。
+
+### S98 · 0.8.3 Test4 (43) · 接续 S97
+- 修改 RideGo、RidePanels、Dashboard、RideGeometry、ForecastView、RideGeometryTest、清单及指南。新增 LiveStyle 与 GlanceView。
+- GO 改为强调色填充、粗斜体大写，76 dp，默认闲置 5.5 秒缩小。点缩略版仅恢复，定制面板或长按可关闭自动收起。上沿新增定制快捷面板，实况直接切换主题、特效、组合、卡片等，无须重新创建页面。
+- 顶部未选内容和旧导航摘要迁移为骑行速览，用户重新选定后保留。骑行、电池采用主读数弧形表和四个数据块；调整天气、导航、时钟、秒表、系统媒体、图文和操作列表。内置音乐播放器内容保留。
+- tests/run.sh 通过（含顶部默认值、旧导航迁移、自选和再次选择测试）。最终 APK 编译、v2/v3 验签、S97 同证书、对齐、ZIP 及 git diff --check 通过。没有安卓真机，后续需复核横竖屏切换、缩略点击、配色与极小尺寸适配。
+
+### S99 · 0.8.3 Test4 (44) · 接续 S98
+- 新增 EffectPicker，修改 DashEffects、LiveStyle、RidePanels、RideGeometry、RideGeometryTest、AndroidManifest.xml 及试用指南。
+- 全屏特效改为 16 张手绘样图卡片，含关闭，选中高亮勾选，单独动态预览，应用后保存。横屏宽度足够时左右排列。
+- 实况设置去掉文字，仅显示圆形滑杆图标，默认靠右，支持拖动和分方向记忆。闲置 4.5 秒自动向最近边缘淡出收起，可点击露出部分或关闭自动隐藏，支持复位。
+- tests/run.sh 通过，包括四边选择、入口错位和既有 15 种动效测试。编译、v2/v3 验签、S98 同证书、对齐及 git diff --check 通过。未真机验证网格显示与手势，下一步在不同屏宽与系统手势模式复核。
+
+### S100 · 0.8.3 Test4 (45) · 接续 S99
+- 修改 RidePanels、RideGeometry、RideGeometryTest、清单与指南，新增 PanelWidget。展示面板取消标题行，透明拖动区与设置圆点独立叠放；操作标题单行缩放。自定义图独立存储，支持适应或铺满。新增指针表、月历、手机电量、净能耗、探头温度、今日归档、GPS 速度，23 种内容分四组。
+- tests/run.sh 通过，验证 23 个入口无遗漏重复及标题类型。APK 编译、v2/v3、同 S99 证书、对齐及 git diff --check 通过。未真机检查极窄布局、选图与实际仪表数据。下一阶段增强歌词。
+
+### S101 · 0.8.3 Test4 (46) · 接续 S100
+- 修改 MusicLibrary、MusicPanel、MusicStyle、MusicService、LyricSearch，新增 LyricFiles、LyricFilesTest，更新 tests/run.sh、清单、README 中文说明和指南。
+- 授权目录同名 LRC、LRCLIB 关键词及标题回退、网易云歌词候选，手选展示来源，增加备选开关。已有绑定优先，自动核对版本，未读取或下载在线音频。
+- tests/run.sh 通过，覆盖同名、编码和大小边界。用虚构搜索词检查网易云元数据，HTTP 200，字段类型与解析匹配。未下载实际歌词，未验证冷门曲目命中率或安卓真机显示。APK 编译、v2/v3、与 S100 同证书、对齐及 git diff --check 通过。后续验证实际目录权限及各来源可用性。
+
+### S102 · 0.8.3 Test4 (47) / DIY 0.3 (3) · 接续 S101
+- 更新 src/SpeedDial.java、Dashboard.java、ThemeFile.java，新增 DialPicker.java，更新两份 Manifest、tests/SpeedDialTest.java、ThemeFileTest.java、SpeedSheet.java 与 TEST4.zh-CN.md。
+- 保留原 0–4 编号，新增 5–16 共十二款。切换器使用主题配色和真实表盘缩略图、可调速预览、量程分段选择、应用和取消。主程序和独立编辑器共用选择和模板校验。
+- tests/run.sh 通过，含 34752 组几何与读数检查、模板 0–16 往返及越界拒绝。生成 16 款桌面渲染对照图。两个 APK 编译、v2/v3、旧证书比对和 zipalign 通过。未在 Android 真机实测，下一步核对横竖屏手势、小屏大字体和双端模板交换。
+
+### S103 · 0.8.3 Test4 (48) / DIY 0.4 (4) · 接续 S102
+- 新增 AdaptiveGrid、DialFlow、PhotoShelf，修改 Dashboard、LayoutDraft、ThemeFile、PhotoTheme、DialPicker、LiveStyle、NowPlaying、ThemeExchange 和两份 Manifest、TEST4.zh-CN.md。新增 tests/AdaptiveGridTest、FlowSheet，更新 tests/run.sh 与 ThemeFileTest。
+- 风景/图片主题放大闲置速表。实况轻点显示手柄，顶部移动、右下拉伸，松手保存，编辑页使用草稿。按 1–5 权重重排，独立预留中屏歌词，权重和速表几何支持模板。手调速表后由自动排版接管数据卡片，恢复速表后可回到手动排版。图片主题库使用本地副本与缩略图，沿用旧背景，切换内置主题保留图库。
+- tests/run.sh 通过，新增 32000 组布局模拟、优先级与边界检查、模板验证。桌面渲染对照图使用真实布局计算和示例值。主程序与 DIY 构建通过，分别与 S102 成品证书相同，v2、v3 签名及 zipalign 通过。未真机实测。下一步核对实际触摸区域、接入本地相册后的切换和重启、横竖屏歌词及大字体可读性。
+
+### S104 · 0.8.3 Test4 (49) / DIY 0.5 (5) · 接续 S103
+- 新增 RideFX、RideAudio、RideSynth、RideSynthTest。修改 Dashboard、RidePanels、MapDashboard、LiveStyle、ThemeFile、清单与 tests/run.sh、指南。
+- 12 款四周速度灯效，24 种实时合成骑行声音，独立亮度、音量与短试听。默认关闭。音效以 GPS 为输入，无效速度时静音。
+- tests/run.sh 通过，包含 24 款波形差异、加减速、停车及信号中断。主程序及 DIY 编译、签名、对齐、同上版证书验证通过。未真机听测或测试功耗。下一步为地图悬浮仪表增加播放入口。
+
+### S105 · 0.8.3 Test4 (50) / DIY 0.6 (6) · 接续 S104
+- 修改 MapDashboard、两个 Manifest 和指南，新增 MapPlayer、MapSongs。完整地图浮窗内独立音乐入口，调用已有本地服务，支持未播放时启动、播放控制、拖进度、选曲与追加本地文件。收起控制层不停止音乐。
+- tests/run.sh 通过，两包编译、签名与对齐校验通过，主包清单检查含选曲入口。尚未在实际导航和厂商后台限制下验证，缩略模式保持原样。下一步绘制 20 个角色并增加手势。
+
+### S106 · 0.8.3 Test4 (51) / DIY 0.7 (7) · 接续 S105
+- 新增 PalPicker、art/companions.py、20 个原创 SVG 和对应 PNG。更新 Dashboard、LiveStyle、Stickers、DashFields、ThemeFile、ThemeFileTest、两份清单和指南。
+- 未设置的伙伴默认显示，保留已隐藏偏好。长按伙伴打开图鉴，双击切换，拖移与缩放保留。保留旧编号和自定义头像 4，新增 5–24。模板不传私人头像。
+- tests/run.sh 通过，含所有形象编号往返、私人头像回退、非法值拒绝。检查两个 APK 内 20 份图片与新功能类，签名 v2/v3、同上版证书、对齐通过。已检查图鉴渲染，尚未真机验证连续手势、行驶中的灯效音效和导航应用兼容性。下一步真机联调。
+
+### S107 · 0.8.3 Test4 (52) / DIY 0.8 (8) · 接续 S106
+- 新增 LightBand、BandPainter、BandPicker、tests/LightBandTest.java、tests/BandSheet.java。更新 RideFX、Frost、Dashboard、RidePanels、MapDashboard、ThemeFile、ThemeFileTest、tests/run.sh、两份 Manifest 与指南。
+- 以连续彩光和向内衰减替换 180 颗灯点，保留 12 个主题编号。氛围光在背景与玻璃卡片之间，车速联动，宽度、亮度、流速、呼吸频率独立可调。编辑、实况、锁屏与完整地图仪表共用。新增动效预览及霓虹舞池推荐参数。
+- tests/run.sh 通过，包含 2160 帧光带测试及模板范围验证。两个 APK 编译、签名 v2/v3、同上版证书与 zipalign 验证通过。桌面模拟图和 300 帧 H.264 视频共用光带算法，背景和卡片为演示。未真机验证不同亮度屏幕、横竖屏切换、功耗与帧率，下一步真机联调。
+
+### S108 · 0.8.3 Test4 (53) / DIY 0.9 (9) · 接续 S107
+- 新增 MotionArt、ScenePainter、MotionArtTest、MotionSheet，更新 BandPainter、BandPicker、Dashboard、LiveStyle、ThemeFile、ThemeFileTest、tests/run.sh、清单和试用指南。
+- 15 种独立图形动效，旧光带归入第 16 种。保留原有 12 套颜色，可与动画分别选择。实况和编辑页改为「仪表动画」，大预览点按切换，缩略图使用同一绘制逻辑。旧版开启状态默认进入日落公路，关闭偏好不变。
+- tests/run.sh 通过，新增 2880 帧几何变化、透明度与形状检查，覆盖横屏、竖屏、方形及小窗口，含 16 个动画编号模板往返。两个 APK 与 S107 同证书、签名 v2/v3、zipalign 校验通过。已检查同色图鉴与 384 帧桌面模拟视频。尚未真机验证低端机帧率、触控和实际玻璃卡片可读性，下一步真机联调。
+
+### S109 · 0.8.3 Test4 (54) / DIY 0.10 (10) · 接续 S108
+- 新增 src/RideSequence.java、CockpitLights.java、tests/CockpitTest.java、CockpitSheet.java。更新 MotionArt、BandPainter、BandPicker、RideFX、RideGo、ThemeFile、ThemeFileTest、tests/run.sh、两份清单和试用指南。
+- 增加骑行灯组 17–26，保留旧 16 款和 12 个配色。参考 Honda CBR250R 通电扫表、AiM 分段灯和大众 ID.4 GTX 迎宾送别，绘制独立图形。以 GO 或自动行程边界触发启动和收尾，GPS 车速按量程联动。设置页循环模拟，可交换模板。
+- tests/run.sh 通过，覆盖行程切换、连续操作、重新挂载及 2880 帧灯组几何与变化。两个 APK 已构建并通过 zipalign、v2/v3 和 S108 证书比对。检查桌面模拟图鉴及 48 秒 960 帧视频参数。尚未实车、真机验证，下一步检查不同卡片透明度、旋转和后台恢复、实际 GPS 自动记录及帧率功耗。
+
+### S110 · 0.8.3 Test4 (55) / DIY 0.11 (11) · 接续 S109
+- 新增 src/RimRibbon.java、tests/RibbonTest.java、RibbonSheet.java，修改 MotionArt、BandPicker、BandPainter、Dashboard、CockpitTest、ThemeFileTest、tests/run.sh、两份清单和试用指南。
+- 新增 27–36 环屏光带，按屏幕边界计算连续流动、分合、折线、波纹及间歇内扩，结合速度和行程边界控制节奏和迎送。保留旧选项。伙伴轻点显现半透明小手柄，隐藏时禁用缩放命中，约三秒或操作完成收起，编辑页仍需生效。
+- tests/run.sh 通过，新增横竖及方屏 2880 帧覆盖、中心透明和差异检查。S110 两个 APK 与 S109 证书相同，签名 v2/v3、zipalign 通过。检查同色桌面模拟图及 48 秒 960 帧视频解码。未真机验证手势、可读性、帧率及耗电，下一步真机复核。
+
+### S111 · 0.8.3 Test4 (56) / DIY 0.12 (12) · 接续 S110
+- 新增 src/InkPal.java、InkCanvas.java、tests/InkSheet.java、InkTest.java，更新 Stickers、PalPicker、Dashboard、ThemeFile、ThemeFileTest、tests/run.sh、清单及指南。
+- 增加 10 个手绘伙伴和 10 个带局部动作的动态伙伴，图鉴按灵魂手绘、会动的、经典分组并实时预览。保留原 24 个伙伴与导入头像编号。模板支持新增编号 25–44。
+- tests/run.sh 通过。桌面同源绘图检查 1440 帧边界、静态稳定、动画变化与形象差异，已调整滑板肠尾部边界。检查同源图鉴及 14.4 秒演示视频抽帧。两包验证 v2/v3、zipalign 和 S110 签名一致。未在 Android 真机上验证图鉴交互、后台恢复及能耗，下一步真机复核。
+
+### S112 · 0.8.3 Test4 (57) / DIY 0.13 (13) · 接续 S111
+- 新增 src/SkyTile.java、WeatherCanvas.java、tests/SkySheet.java、FishSheet.java。更新 InkPal、Stickers、PalPicker、Dashboard、Weather、ForecastView、ThemeFile、InkTest、ThemeFileTest、两份清单和指南。
+- 新增 20 款原创动态河豚和图鉴分类，编号 45–64，保留原头像和伙伴。天气卡增加昼夜插画、居中标题、温度计和水滴，逐小时预报显示天气图标，使用 Open-Meteo 的逐小时昼夜数据。
+- tests/run.sh 通过。桌面同源绘图检查 40 个矢量伙伴共 2880 帧，检查天气模拟图和 14.4 秒动画解码。两个 APK 都含新绘图代码，v2/v3、zipalign、S111 同签名检查通过。未在真机上核验实时天气更新、横竖屏显示和动画能耗，下一步真机复核。
+
+### S113 · 0.8.3 Test4 (58) / DIY 0.14 (14) · 接续 S112
+- 新增 Cabin、CabinArt、CabinGrid、CabinTest、CabinSheet、CabinTemplates 和三份 themes 模板。修改 Dashboard、Cluster、Frost、LiveStyle、DialFlow、DialPicker、LayoutDraft、BandPainter、BandPicker、DashEffects、RideGo、RidePanels、MusicPanel、MusicService、NowPlaying、ThemeExchange、ThemeFile、ThemeFileTest、ThemeSheet、tests/run.sh、两清单和指南。
+- 在工作区已有的 S113 代码上接续完善。保留经典模式，增加樱落暮光、霓虹竞速、极光双翼。时间天气与风景融合、专属速度刻度、能量双读数和玻璃数据区。分开存储表盘与布局，保留旧版编辑和自定义速表重排。增加约 310ms 的歌词布局缓动、短暂入场光效、权重分配、联动配色和粒子避让。模板支持座舱、速表和粒子设置。原蓝牙协议文件与 S112 一致。
+- tests/run.sh 通过，含 75000 组横竖屏、权重、组件掩码、手调和歌词过渡几何检查，模板读写与边界验证。三个示例模板已由 ThemeFile 编解码验证。两个 APK 已验证 zipalign、v2/v3、S112 证书一致性和新增类。四组桌面模拟图已检查。未实车或真机验证蓝牙、地图与锁屏、长时功耗、实际字体和触摸舒适度，下一步真机复核。
+
+### S114 · 0.8.3 Test4 (59) / DIY 0.15 (15) · 接续 S113
+- 仅修改经典仪表天气卡的绘制。更新 Dashboard、SkyTile、tests/ThemeSheet、两份清单及指南，新增 tests/ClassicWeatherSheet。移除独立夜景底图，天气、温度计和水滴使用标题同色半透明细线，随标题一起居中及隐藏。保留玻璃、透明度和单位选项。独立天气浮窗及二代座舱原样保留。
+- tests/run.sh 通过。桌面绘制覆盖 288 种天气、昼夜、宽度和标题组合，检查樱花背景模拟图。两个 APK 通过 v2/v3、zipalign 以及 S113 同证书校验。尚未真机验证不同屏幕密度下线条可读性，下一步按实机效果复核。
+
+### S115 · 0.8.3 Test4 (60) / DIY 0.16 (16) · 接续 S114
+- 修改 Dashboard、PalPicker、两份清单、测试入口及使用说明，新增 PalMotion 和 PalMotionTest。在原仪表虚拟形象中提供轻点回弹、甩动弹回、可选附近漫游和自定义待机/轻点/拖动图片。保留原 64 个伙伴与编辑手势，无新增权限。新互动只在主应用实况仪表运行。
+- tests/run.sh 通过，含多种帧间隔回弹、边界、停稳、漫游和恢复测试。Test4 与 DIY 均通过 zipalign、v2/v3 和各自 S114 同签名检查。未真机验证。未引入蓝色大肥鱼角色文件，暂不支持透明 WebM，动作仅本机保存。下一步用实机验证横竖屏操作和 GIF 内存占用，再依据用户上传素材适配。
+
+### S116 · 0.8.3 Test4 (61) / DIY 0.17 (17) · 接续 S115
+- 合并用户上传的五个分卷并校验 ZIP，两个 webm 目录内容相同，去重后保留 100 个透明动画。原项目 dsh-plugin-pet-offline，MIT 许可随 assets/whale 一起打包。修改 Dashboard、PalPicker、ThemeFile、build.sh、清单、指南与主题测试，新增 Whale、tools/pack_whale.py 及 tests/whale_assets.py。保持原编号，新增 65 自动、66–165 固定动作。实况仪表支持轻点、拖动反馈，自动模式联动速度。原卡通鱼移到小鱼分类。
+- tests/run.sh、12000 帧离线解码与透明通道检查、两包资源逐字节比对、zipalign、v2/v3 和 S115 同签名检查均通过。源码内置转换后的全部资源，可直接编译。四动作预览来自用户原文件，未真机验证。下一步复核不同设备的耗电、点击和实车速度响应。安装包约 102 MiB，暂不支持用户直接导入 WebM。
+
+### S117 · 0.8.3 Test4 (62) / DIY 0.18 (18) · 接续 S116
+- 两份清单、build.sh、Dashboard、Whale、PalPicker 与试用指南更新，新增 WhaleIndex、WhalePack、WhaleStore、tools/whale_bundle.py 和 tests/WhaleStoreTest.java。APK 大肥鱼仅带静帧、名称和许可。虚拟形象支持校验后原子导入、替换、移除，两个应用独立离线保存。缺少所选动作时回退自动互动或静帧。源码归档保留完整素材，运行 python3 tools/whale_bundle.py 已存在的输出目录 可重建两种原包。
+- 主 APK 1711294 字节，DIY 1707198 字节，较 S116 均缩小 98.4%。两包已确认无动画帧文件，tests/run.sh、两种 ZIP 互换、截断和篡改时旧包保留、资源访问、zipalign、v2/v3 与各自 S116 同签名检查通过。未做 Android 真机测试。下一步实测不同文件选择器、覆盖升级和低存储设备。
+
+### S118 · 0.8.3 Test4 (63) / DIY 0.19 (19) · 接续 S117
+- 修复嘉佰达 JBD 每次连接需重新输入只读密码。更新 Main、JbdPrompt、Monitor、两份清单、指南和 JBD-AUTH，新增 JbdVault、JbdRecord 及 tests/JbdRecordTest 并纳入 tests/run.sh。默认不勾选，用户选择记住后仅在认证通过且收到有效读数后以 Android Keystore 和 AES-GCM 加密保存，按地址隔离。可以单板清除，删除设备同步清除。断线超时不删，明确拒绝后清除。已获授权时同一连接不重复探测。未改变系统配对或其他协议。
+- tests/run.sh 通过，含 87 项 JBD 用户认证检查、凭据加解密与设备隔离测试。Test4、DIY 的 zipalign、v2/v3、各自 S117 同签名检查通过。未用 Android 实机验证 Keystore 或连接实际嘉佰达板，下一步核验重启重连、换板、拒绝后重输和清除流程。

@@ -461,7 +461,7 @@ public final class Main extends Activity {
         TextView jkHelp=txt(t("极空 JK02 · 安卓配对码请在系统弹窗里输入。此版本尚不支持极空 App 专用连接密码，请勿输入参数设置密码。",
             "JK02 · Enter the pairing PIN in Android. JK app-only passwords are not supported yet. Never use the settings password."),13,MUTED,false);
         add(panel,jkHelp,6);
-        TextView jbdHelp=txt(t("嘉佰达先尝试普通只读查询；若连续无响应且板子要求密码，会回到应用提示输入 6 位密码。不会保存密码。","JBD starts with normal read-only queries. If the board stays silent and requests a password, the app will prompt for its 6-character password. It is not saved."),13,MUTED,false);
+        TextView jbdHelp=txt(t("嘉佰达先尝试普通只读查询；若连续无响应且板子要求密码，会回到应用提示输入 6 位密码。可勾选加密记住此板的只读密码，以后自动验证。","JBD starts with normal read-only queries. If the board stays silent and requests a password, the app will prompt for its 6-character password. Optionally remember it securely for this board."),13,MUTED,false);
         add(panel,jbdHelp,6);
         protocolMenu.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onNothingSelected(AdapterView<?> parent){visible(-1);}
@@ -522,8 +522,15 @@ public final class Main extends Activity {
                     Monitor.PairTarget offered=Monitor.pairTarget;
                     if(offered!=null&&offered.address.equalsIgnoreCase(d.mac)&&offered.protocol==d.mode)Monitor.pairTarget=null;
                     if(d.mode==Protocol.ANT)prefs.edit().remove(AntLogin.key(d.mac)).apply();
+                    if(d.mode==Protocol.JBD)JbdVault.forget(this,d.mac);
                     history.remove(d);autoConnect.setChecked(prefs.getBoolean("autoConnect",false));refreshHistory();updateControls();
-                }).show()),6);add(row,actions,8);add(historyList,row,6);
+                }).show()),6);add(row,actions,8);
+            if(d.mode==Protocol.JBD)add(row,btn(t("清除此板记住的只读密码","Forget JBD password"),false,v->{
+                if(Monitor.active!=null&&Monitor.active.matches(d))Monitor.active.dropJbdSecret();
+                JbdVault.forget(this,d.mac);
+                say(t("已清除，下次验证需重新输入","Password cleared for next connection"));
+            }),6);
+            add(historyList,row,6);
         }
     }
     void editNote(DeviceStore.Device d){
@@ -588,12 +595,12 @@ public final class Main extends Activity {
     }
     Switch publicReadings;
     void lockDisplay(){
-        if(prefs.getBoolean("keyguard",false)){Modes.enter(this,LockDisplay.class);return;}
-        new AlertDialog.Builder(this).setTitle(t("允许锁屏公开显示读数？","Show readings on the lock screen?"))
-            .setMessage(t("他人无需解锁即可看到锁屏仪表的时间、速度和电池读数。此开关也允许监测通知、悬浮窗通知和信息浮窗在锁屏显示读数。轻点仪表可退出。可在「设备 → 骑行与提醒」关闭。","Anyone can see time, speed and battery readings without unlocking. This also allows public monitoring notifications and overlays. Tap the panel to exit. Turn this off under Devices → Ride & alerts."))
+        if(prefs.getBoolean("keyguard",false)&&prefs.getBoolean("mirrorLock89",false)){Modes.enter(this,LockDisplay.class);return;}
+        new AlertDialog.Builder(this).setTitle(t("在锁屏显示完整仪表？","Show the full dashboard when locked?"))
+            .setMessage(t("无需解锁就能看到普通仪表的全部读数、自定义名称、图片、天气地点和正在播放的歌词。也将允许监测通知和浮窗显示公开读数。轻点仪表退出，不会解锁手机。可在「设备 → 骑行与提醒」关闭锁屏公开显示。","Anyone can see all readings, labels, pictures, weather location and lyrics. Also enables public readings in notifications and overlays. Tap to exit without unlocking. Disable public readings in Devices → Ride & alerts."))
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(t("允许并打开","Allow and open"),(d,i)->{
-                publicReadings.setChecked(true);saveBool("keyguard",true);Modes.enter(this,LockDisplay.class);
+                publicReadings.setChecked(true);saveBool("mirrorLock89",true);saveBool("keyguard",true);Modes.enter(this,LockDisplay.class);
             }).show();
     }
     void extras(LinearLayout panel,LinearLayout root){
@@ -603,9 +610,13 @@ public final class Main extends Activity {
         LinearLayout ride=card(root,WHITE);
         add(ride,txt(t("骑行与提醒","Ride & alerts"),18,INK,true),0);
         row(ride,t("历史曲线","History"),v->chart(),t("锁屏仪表","Lock display"),v->lockDisplay());
+        row(ride,t("骑行与能耗","Ride energy"),v->RideReport.show(this),t("行程记录","Trips"),v->RideReport.history(this));
         publicReadings=toggle(t("允许锁屏公开显示读数","Public lock screen readings"));
         publicReadings.setChecked(prefs.getBoolean("keyguard",false));
-        publicReadings.setOnClickListener(v->saveBool("keyguard",publicReadings.isChecked()));
+        publicReadings.setOnClickListener(v->{
+            if(!publicReadings.isChecked())saveBool("mirrorLock89",false);
+            saveBool("keyguard",publicReadings.isChecked());
+        });
         add(ride,publicReadings,5);
         option(ride,"voice",t("语音预警 · 需要系统语音引擎","Speak warnings via system TTS"));
         add(ride,txt(t("连接时单独设置本电池阈值，未连接时修改默认值。","Connected changes apply to this battery. Offline changes set defaults."),13,MUTED,false),6);add(ride,btn(t("设置提醒阈值","Alert thresholds"),false,v->{
@@ -741,26 +752,7 @@ public final class Main extends Activity {
     }
     void chart(){
         String key=Monitor.active!=null?Monitor.active.rideKey:history.last()==null?"":"ride."+history.last().mode+history.last().mac;
-        String[] rows=prefs.getString("samples."+key,"").split(";");
-        if(rows.length<2){say(t("连接后每五秒采样一次","Samples every 5 seconds while connected"));return;}
-        LinearLayout series=box(false);String[] units={"V","A","°C"};
-        for(int i=0;i<3;i++){
-            float[] a=new float[rows.length];float lo=Float.MAX_VALUE,hi=-lo;
-            for(int j=0;j<a.length;j++){a[j]=Float.parseFloat(rows[j].split(",")[i+1])/(i==2?1:1000);if(Float.isFinite(a[j])){lo=Math.min(lo,a[j]);hi=Math.max(hi,a[j]);}}
-            if(lo>hi)continue;
-            final float min=lo,max=hi;
-            add(series,txt("   "+min+" – "+max+" "+units[i],14,INK,true),10);
-            View graph=new View(this){
-                protected void onDraw(Canvas c){
-                    Paint p=new Paint(1);p.setColor(TEAL);p.setStrokeWidth(dp(2));Path line=new Path();boolean gap=true;
-                    for(int j=0;j<a.length;j++){if(!Float.isFinite(a[j])){gap=true;continue;}
-                        float x=j*getWidth()/(a.length-1f),y=getHeight()*(max==min?.5f:.9f-.8f*(a[j]-min)/(max-min));
-                        if(gap)line.moveTo(x,y);else line.lineTo(x,y);gap=false;}
-                    c.drawPath(line,p);
-                }
-            };series.addView(graph,new LinearLayout.LayoutParams(-1,dp(85)));
-        }
-        new AlertDialog.Builder(this).setTitle(t("最近采样 · 由旧至新","Samples · oldest to latest")).setView(series).setPositiveButton(android.R.string.ok,null).show();
+        RideReport.charts(this,key);
     }
     void updates(){
         say(t("正在查询 GitHub","Checking GitHub"));
@@ -787,7 +779,7 @@ public final class Main extends Activity {
         add(card,btn(t("反馈建议","Feedback")+" · 2625839028@qq.com",false,v->email()),8);
     }
     LinearLayout[] pages=new LinearLayout[5],themes=new LinearLayout[8];
-    SkyFace.Banner skyTile;
+    final SkyFace.Banner[] scenes=new SkyFace.Banner[SkyFace.art.length];
     Dock dock;
     ScrollView scroll;
     TextView weather,stateText,lockStatus,lockDetail,weatherDash;
@@ -883,6 +875,7 @@ public final class Main extends Activity {
         link(tools,11,t("使用指南","Getting started"),v->help());
     }
     final List<Switch> keepSwitches=new ArrayList<>();
+    final List<Switch> dashboardKeepSwitches=new ArrayList<>();
     void emptyFields(LinearLayout parent){
         Switch keep=toggle(t("缺少数据时保留位置","Keep missing fields"));
         keep.setChecked(prefs.getBoolean(DisplayPolicy.KEEP,false));keepSwitches.add(keep);
@@ -893,7 +886,16 @@ public final class Main extends Activity {
             preview();refreshStatus();
         });
         add(parent,keep,8);
-        add(parent,txt(t("首页、悬浮窗和仪表用 — 显示暂缺的骑行和电池读数。关闭后自动收拢。","Show — for missing ride and battery readings on Home, overlays and dashboards. Turn off to collapse gaps."),13,MUTED,false),1);
+        add(parent,txt(t("首页和悬浮窗用 — 显示暂缺的骑行和电池读数。关闭后自动收拢。","Show — for missing ride and battery readings on Home and overlays. Turn off to collapse gaps."),13,MUTED,false),1);
+        Switch dashboardKeep=toggle(t("仪表单独保留暂缺读数的位置","Reserve missing dashboard readings"));
+        dashboardKeep.setChecked(prefs.getBoolean("keepDashboard",true));
+        dashboardKeepSwitches.add(dashboardKeep);
+        dashboardKeep.setOnClickListener(v->{
+            boolean enabled=dashboardKeep.isChecked();
+            prefs.edit().putBoolean("keepDashboard",enabled).apply();
+            for(Switch item:dashboardKeepSwitches)item.setChecked(enabled);
+        });
+        add(parent,dashboardKeep,8);
     }
     void floatHead(LinearLayout root){
         LinearLayout panel=card(root,WHITE);
@@ -1014,7 +1016,7 @@ public final class Main extends Activity {
         }
         dashMetrics.setText((wide?t("横屏已选读数","Landscape fields"):t("竖屏已选读数","Portrait fields"))+
             "    "+DashFields.count(d,wide)+" / 11   ›");
-        skyTile.setSelected(active==SkyLayout.ID);skyTile.invalidate();
+        for(SkyFace.Banner tile:scenes)tile.setSelected(active==SkyLayout.ID&&tile.scene==SkyFace.scene(d));
         for(int j=0;j<8;j++){
             GradientDrawable g=glass(Cluster.glow[j],Cluster.base[j],17);if(j==active)g.setStroke(dp(2),Cluster.accent[j]);
             themes[j].setBackground(g);themes[j].setSelected(j==active);
@@ -1035,10 +1037,17 @@ public final class Main extends Activity {
         dashMetrics=btn("",false,v->selectMetrics());add(panel,dashMetrics,8);
         emptyFields(panel);
         SharedPreferences d=Weather.prefs(this);LinearLayout area=card(root,WHITE);add(area,txt(Dashboard.themeTitle(),18,INK,true),0);
-        skyTile=new SkyFace.Banner(this);
-        LinearLayout.LayoutParams skyParams=new LinearLayout.LayoutParams(-1,dp(112));skyParams.topMargin=dp(10);
-        area.addView(skyTile,skyParams);
-        skyTile.setOnClickListener(v->{Dashboard.saveTheme(d,SkyLayout.ID);refreshThemes();});
+        add(area,txt(t("风景系列 · 左右滑动选择","Scenery · swipe to browse"),14,MUTED,false),10);
+        HorizontalScrollView gallery=new HorizontalScrollView(this);
+        LinearLayout strip=box(true);gallery.addView(strip);add(area,gallery,8);
+        for(int i=0;i<scenes.length;i++){
+            final int scene=i;
+            SkyFace.Banner tile=scenes[i]=new SkyFace.Banner(this,i);
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(176),dp(110));
+            size.rightMargin=dp(9);strip.addView(tile,size);
+            tile.setOnClickListener(v->{SkyFace.select(d,scene);refreshThemes();});
+        }
+        if(Dashboard.sharedTheme(d)==SkyLayout.ID)gallery.post(()->gallery.scrollTo(dp(185)*SkyFace.scene(d),0));
         String[] names=Dashboard.themeNames();
         for(int i=0;i<8;i+=2){
             LinearLayout row=box(true);add(area,row,9);

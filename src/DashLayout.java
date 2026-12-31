@@ -7,6 +7,9 @@ final class DashLayout {
     static final int DEFAULT_SET=4;
     static final int DATA_FIELDS=(1<<DATE)-1;
     static int safePreset(int style){return style>=0&&style<presets.length?style:DEFAULT_SET;}
+    static boolean keepSlots(boolean editor,int preview,boolean locked,boolean enabled){
+        return enabled&&!locked&&(!editor||preview==LIVE);
+    }
     // Exactly the same validity and placeholder rules as FloatBar. The clock
     // and local weather are dashboard-only and never gain placeholders.
     static int visible(int selected,String[] fields,int extras,boolean keep,boolean locked,boolean clockPreference){

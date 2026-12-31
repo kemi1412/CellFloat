@@ -74,6 +74,7 @@ final class Cluster {
 
     /** Android and desktop theme sheet share the same instrument geometry. */
     abstract static class Face {
+        float length(String text,float size,int weight){return text.length()*size*.65f;}
         abstract void type(String s,float x,float y,float size,float maxWidth,int color,int weight);
         abstract void stroke(float x,float y,float u,float v,float width,int color);
         abstract void arc(float x,float y,float radius,float start,float sweep,float width,int color);

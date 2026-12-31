@@ -40,7 +40,12 @@ public final class Monitor extends Service {
     private AntLogin ant;
     private byte[] antWrite;
     private JbdAuth jbdAuth;
-    private boolean jbdAuthWrite;
+    private boolean jbdAuthWrite,jbdLoading,jbdChecked,jbdAutomatic,jbdGranted;
+    private byte[] jbdPending;
+    void dropJbdSecret(){
+        if(jbdPending!=null)java.util.Arrays.fill(jbdPending,(byte)0);
+        jbdPending=null;
+    }
     private boolean jbdReadDenied;
     private int mode,attempt,packets,jbdQueries;
     private long started,ready,last,lastQuery,lastNotify;
@@ -84,6 +89,7 @@ public final class Monitor extends Service {
         boolean measured=l.hasSpeed()&&Float.isFinite(l.getSpeed())&&l.getSpeed()>=0&&l.getSpeed()<50;
         if(!rideStats.onLocation(l.getLatitude(),l.getLongitude(),measured?l.getSpeed()*3.6:Double.NaN,l.getAccuracy(),fix))return;
         gpsAt=fix;speedKnown=measured;
+        RideBook.get(Monitor.this).gps(fix,rideStats,measured?l.getSpeed()*3.6:Double.NaN);
         refreshRideData();draw(false,false);
     }};
     private static UUID id(String v){return UUID.fromString("0000"+v+"-0000-1000-8000-00805f9b34fb");}
@@ -121,6 +127,7 @@ public final class Monitor extends Service {
         if(mode<0||mode>4||!BluetoothAdapter.checkBluetoothAddress(address)){finish("设备地址无效","Invalid address");return START_NOT_STICKY;}
         antRequired=mode==Protocol.ANT&&i.getBooleanExtra("ant.level1",false);
         rideKey="ride."+mode+address;
+        RideBook.get(this).select(rideKey,name);
         rideStats=new RideStats();
         if(!prefs.contains(rideKey)&&prefs.contains("rideStats.v1")){
             DeviceStore.Device recent=new DeviceStore(this).last();
@@ -139,13 +146,14 @@ public final class Monitor extends Service {
         catch(RuntimeException e){finish("无法启动后台服务，请检查附近设备权限","Check Nearby devices permission");return START_NOT_STICKY;}
         jkInfo=null;active=this;attempt=0;connect();return START_NOT_STICKY;
     }
-    private void finish(String zh,String en){idle(zh,en);active=null;persistRide();setGps(false);h.removeCallbacksAndMessages(null);release();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
-    @Override public void onDestroy(){if(active==this){active=null;idle("监测已停止","Stopped");}persistRide();setGps(false);h.removeCallbacksAndMessages(null);release();log.close();super.onDestroy();}
+    private void finish(String zh,String en){RideBook.get(this).select("gps",null);idle(zh,en);active=null;persistRide();setGps(false);h.removeCallbacksAndMessages(null);release();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+    @Override public void onDestroy(){if(active==this){RideBook.get(this).select("gps",null);active=null;idle("监测已停止","Stopped");}persistRide();setGps(false);h.removeCallbacksAndMessages(null);release();log.close();super.onDestroy();}
     @Override public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(active==this)resetBar();}
     private void release(){
         firstJkWrite=awaitJkStatus=false;h.removeCallbacks(jkStatus);early=null;earlyAt=0;discovering=null;
         eraseAntWrite();
         if(ant!=null){ant.close();ant=null;}
+        dropJbdSecret();jbdLoading=jbdChecked=jbdAutomatic=jbdGranted=false;
         jbdAuthWrite=false;if(jbdAuth!=null){jbdAuth.close();jbdAuth=null;}
         BluetoothGatt old=gatt;gatt=null;tx=null;rx=null;data=displayData=null;last=ready=lastQuery=0;initialized=waitingWrite=false;
         if(old!=null){try{old.disconnect();}catch(RuntimeException ignored){}try{old.close();}catch(RuntimeException ignored){}}
@@ -242,8 +250,7 @@ public final class Monitor extends Service {
                 jbdAuthWrite=false;
                 byte[] next=jbdAuth.receive(bytes,now());
                 if(next!=null)sendJbdAuth(next);
-                if(jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY)
-                    status(Lang.t("请回到应用输入嘉佰达只读密码","Open the app to enter the JBD read-only password"));
+                if(jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY)requestJbd();
                 checkJbdAuth();
                 return;
             }
@@ -276,6 +283,9 @@ public final class Monitor extends Service {
     }
     private void publish(Protocol.Data d,long received){
         if(received<=0||received<last||now()-received>5000)return;
+        if(mode==Protocol.JBD&&jbdGranted&&jbdPending!=null){
+            JbdVault.save(getApplicationContext(),address,jbdPending);jbdPending=null;
+        }
         boolean becameLive=data==null||current()==null;
         early=null;h.removeCallbacks(jkStatus);awaitJkStatus=false;
         if(!remembered){
@@ -288,7 +298,7 @@ public final class Monitor extends Service {
             }
             remembered=true;
         }
-        data=d;last=received;log.record(d,last);
+        data=d;last=received;log.record(d,last,speedKnown&&DisplayPolicy.fresh(now(),gpsAt)?rideStats.snapshot(now()).speedKmh:Double.NaN);RideBook.get(this).board(d,last);
         rideStats.onBms(d.remainingAh,d.ma/1000.0,d.mv/1000.0,last);
         refreshRideData();persistRide();attempt=0;
         String cells=d.count>0?d.count+Lang.t(" 串 · ","S · "):"";
@@ -313,6 +323,7 @@ public final class Monitor extends Service {
     private void probeJbdPassword(){
         if(mode!=Protocol.JBD||jbdAuth!=null||active!=this)return;
         try{
+            jbdLoading=jbdChecked=jbdAutomatic=jbdGranted=false;dropJbdSecret();
             jbdAuth=new JbdAuth(jbdAddress(),now());
             status(Lang.t("正在检查嘉佰达只读访问","Checking JBD read-only access"));
             sendJbdAuth(jbdAuth.start(now()));
@@ -333,14 +344,38 @@ public final class Monitor extends Service {
         }catch(SecurityException e){java.util.Arrays.fill(frame,(byte)0);jbdAuthWrite=false;finish("附近设备权限已关闭","Permission revoked");}
         catch(RuntimeException e){java.util.Arrays.fill(frame,(byte)0);jbdAuthWrite=false;jbdAuthFailed("嘉佰达认证帧发送失败","JBD authentication write failed");}
     }
+    private void requestJbd(){
+        if(jbdChecked)return;
+        jbdChecked=true;
+        if(!JbdVault.has(this,address)){
+            status(Lang.t("请回到应用输入嘉佰达只读密码","Open the app to enter the JBD read-only password"));return;
+        }
+        JbdAuth session=jbdAuth;
+        jbdLoading=true;
+        status(Lang.t("正在使用已记住的嘉佰达密码验证","Verifying saved JBD password"));
+        JbdVault.read(getApplicationContext(),address,chars->{
+            if(active!=this||jbdAuth!=session)return;
+            jbdLoading=false;
+            if(awaitingJbd()!=session)return;
+            if(chars==null){
+                status(Lang.t("请重新输入嘉佰达只读密码","Re-enter the JBD read-only password"));return;
+            }
+            jbdAutomatic=true;
+            submitJbd(session,java.nio.CharBuffer.wrap(chars),false);
+        });
+    }
     String jbdAddressLabel(){return address;}
     JbdAuth awaitingJbd(){
-        return active==this&&gatt!=null&&jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY?jbdAuth:null;
+        return !jbdLoading&&active==this&&gatt!=null&&jbdAuth!=null&&jbdAuth.state(now())==JbdAuth.State.ENTRY?jbdAuth:null;
     }
-    void submitJbd(JbdAuth prompt,CharSequence value){
+    void submitJbd(JbdAuth prompt,CharSequence value,boolean remember){
         if(prompt==null||prompt!=awaitingJbd())return;
         byte[] next=jbdAuth.submit(value,now());
         if(next==null){checkJbdAuth();return;}
+        if(remember){
+            jbdPending=new byte[6];
+            for(int i=0;i<6;i++)jbdPending[i]=(byte)value.charAt(i);
+        }else if(!jbdAutomatic&&JbdVault.has(this,address))JbdVault.forget(this,address);
         sendJbdAuth(next);
     }
     void cancelJbd(JbdAuth prompt){if(prompt!=null&&prompt==awaitingJbd())finish("已取消嘉佰达只读验证","JBD read-only verification cancelled");}
@@ -348,10 +383,15 @@ public final class Monitor extends Service {
         if(jbdAuth==null)return;
         switch(jbdAuth.state(now())){
             case EXPIRED:jbdAuthFailed("嘉佰达验证超时，请确认型号和密码","JBD authentication timed out. Check model and password.");break;
-            case DENIED:jbdAuthFailed("嘉佰达未接受只读认证，请核对型号、固件和密码","JBD did not accept read-only authentication. Check model, firmware and password.");break;
+            case DENIED:
+                if(jbdAutomatic){
+                    JbdVault.forget(this,address);
+                    jbdAuthFailed("已记住的嘉佰达密码被拒绝，已清除，请重新连接输入","Saved JBD password rejected and cleared. Reconnect to enter it again.");break;
+                }
+                jbdAuthFailed("嘉佰达未接受只读认证，请核对型号、固件和密码","JBD did not accept read-only authentication. Check model, firmware and password.");break;
             case BAD_FRAME:jbdAuthFailed("嘉佰达认证响应校验失败","JBD authentication response checksum failed");break;
             case GRANTED:
-                jbdAuth.close();jbdAuth=null;jbdAuthWrite=false;jbdQueries=0;startReading();break;
+                jbdGranted=true;jbdAuth.close();jbdAuth=null;jbdAuthWrite=false;jbdQueries=0;startReading();break;
             default:break;
         }
     }
@@ -404,7 +444,7 @@ public final class Monitor extends Service {
     }
     private void query(){
         if(waitingWrite||ready==0||ant!=null||jbdAuth!=null)return;
-        if(mode==Protocol.JBD&&last==0&&packets==0&&jbdQueries>=3){probeJbdPassword();return;}
+        if(mode==Protocol.JBD&&last==0&&packets==0&&!jbdGranted&&jbdQueries>=3){probeJbdPassword();return;}
         try{
             h.removeCallbacks(jkStatus);awaitJkStatus=false;
             firstJkWrite=mode==Protocol.JK&&!initialized;
@@ -449,6 +489,7 @@ public final class Monitor extends Service {
         }
         if(gatt!=null)h.postDelayed(this,500);
     }};
+    boolean ownsGps(){return trackingLocation;}
     Protocol.Data current(){
         if(data==null&&early!=null&&now()-earlyAt<4000)return early;
         return data!=null&&now()-last<=5000?displayData:null;
@@ -484,7 +525,7 @@ public final class Monitor extends Service {
         if(!trackingLocation){gpsAt=0;speedKnown=false;rideStats.interruptFix();}
         if(active==this)draw(false,true);
     }
-    private void refreshRideData(){Protocol.Data d=data;if(d==null)return;RideStats.Snapshot r=rideStats.snapshot(now());displayData=d.withRide(r.speedKmh,r.tripKm,r.learned? r.learnedAhKm:r.currentRateAhKm,r.rangeKm,r.tripSeconds);}
+    private void refreshRideData(){Protocol.Data d=data;if(d==null)return;RideStats.Snapshot r=rideStats.snapshot(now());displayData=d.withRide(r.speedKmh,r.tripKm,r.currentRateAhKm,r.rangeKm,r.tripSeconds);}
     private void persistRide(){if(rideKey!=null)prefs.edit().putString(rideKey,rideStats.serialize()).apply();}
     boolean matches(DeviceStore.Device d){return d!=null&&mode==d.mode&&address.equalsIgnoreCase(d.mac);}
     String displayName(){DeviceStore.Device d=new DeviceStore(this).find(mode,address);return d==null?name:d.title();}

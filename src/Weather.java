@@ -30,7 +30,8 @@ final class Weather {
     static String sky(int n){
         if(!WeatherReading.known(n))return null;
         if(n==0)return t("晴","Clear");
-        if(n<=3)return t("多云","Cloudy");
+        if(n==3)return t("阴","Overcast");
+        if(n<=2)return t("多云","Cloudy");
         if(n<=48)return t("雾","Fog");
         if(n>=95)return t("雷雨","Storm");
         if(n>=71&&n<=77||n==85||n==86)return t("雪","Snow");
@@ -146,9 +147,9 @@ final class Weather {
         if(!result.usable(now))throw new IOException("No recent weather measurements");
         return result;
     }
-    static void store(SharedPreferences p,WeatherReading r,String place){
+    static void store(SharedPreferences p,WeatherReading r,String place,JSONObject response){
         SharedPreferences.Editor e=p.edit().remove("code").remove("humid").remove("temp")
-            .putLong("at",r.observation).putString("place",place);
+            .putString("hours",response.optString("hourly","")).putInt("daylight",response.optJSONObject("current").optInt("is_day",1)).putLong("at",r.observation).putString("place",place);
         if(r.code>=0)e.putInt("code",r.code);
         if(r.humidity>=0)e.putInt("humid",r.humidity);
         if(Float.isFinite(r.temperature))e.putFloat("temp",r.temperature);
@@ -157,7 +158,7 @@ final class Weather {
     static void fetch(Context c,boolean explicit){
         Context app=c.getApplicationContext();SharedPreferences p=prefs(app);
         String name=p.getString("city","");long now=System.currentTimeMillis(),age=now-p.getLong("at",0);
-        if(name.isEmpty()||pending.equals(name)||!explicit&&(SystemClock.elapsedRealtime()<retry||age>=0&&age<1800000))return;
+        if(name.isEmpty()||pending.equals(name)||!explicit&&(SystemClock.elapsedRealtime()<retry||age>=0&&age<1800000&&p.contains("hours")))return;
         retry=SystemClock.elapsedRealtime()+300000;pending=name;int ticket=++serial;
         int lat=p.getInt("lat10",0),lon=p.getInt("lon10",0);
         new Thread(()->{
@@ -170,13 +171,13 @@ final class Weather {
                 }
                 if(ticket!=serial)return;
                 if(!WeatherReading.coordinates(x,y))throw new IOException("Invalid place");
-                JSONObject weather=get("https://api.open-meteo.com/v1/forecast?latitude="+x+"&longitude="+y+"&current=temperature_2m,relative_humidity_2m,weather_code");
+                JSONObject weather=get("https://api.open-meteo.com/v1/forecast?latitude="+x+"&longitude="+y+"&current=temperature_2m,relative_humidity_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=9");
                 WeatherReading reading=parse(weather,System.currentTimeMillis());
                 String result=place;
                 main.post(()->{
                     if(ticket!=serial)return;
                     pending="";
-                    store(p,reading,result);
+                    store(p,reading,result,weather);
                     if(explicit)tip(app,result+"  "+label(app));
                 });
             }catch(Exception e){main.post(()->{

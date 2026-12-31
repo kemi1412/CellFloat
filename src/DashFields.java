@@ -27,7 +27,7 @@ final class DashFields {
         return DEFAULT_SET;
     }
     static boolean shown(SharedPreferences p,String base,int style,int id){
-        return p.getBoolean(base+id+(id==PET?".enabled6":".on"),id!=PET&&slot(style,id)>=0);
+        return p.getBoolean(base+id+(id==PET?".enabled6":".on"),id==PET||slot(style,id)>=0);
     }
     static int count(SharedPreferences p,boolean wide){
         int style=style(p,wide),n=0;

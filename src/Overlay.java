@@ -36,10 +36,12 @@ public final class Overlay extends Service {
             .setContentTitle("BMS Float").setContentText(line.isEmpty()?t("悬浮窗正在运行","Overlay active"):line).setOngoing(true)
             .setOnlyAlertOnce(true).setShowWhen(false).setVisibility(line.isEmpty()?Notification.VISIBILITY_PRIVATE:Notification.VISIBILITY_PUBLIC)
             .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class),f))
-            .addAction(R.drawable.notif,bar.folded?t("展开","Expand"):t("收起","Collapse"),
+            .addAction(R.drawable.notif,bar.returnToDash?
+                (bar.mapHidden?t("恢复读数","Show readings"):t("隐藏读数","Hide readings")):
+                (bar.folded?t("展开","Expand"):t("收起","Collapse")),
                 PendingIntent.getService(this,2,new Intent(this,Overlay.class).setAction("toggle"),f))
             .addAction(R.drawable.notif,t("仪表","Dashboard"),PendingIntent.getActivity(this,3,
-                new Intent(this,Dashboard.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),f))
+                new Intent(this,bar.returnToDash?SlideDashboard.class:Dashboard.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),f))
             .addAction(R.drawable.notif,t("关闭悬浮窗","Stop overlay"),PendingIntent.getService(this,0,new Intent(this,Overlay.class).setAction("close"),f)).build();
     }
     void refreshNotice(){
@@ -70,7 +72,7 @@ public final class Overlay extends Service {
             if(handoff&&owner!=null)owner.startingMode=-1;
             abort();return START_NOT_STICKY;
         }
-        if("toggle".equals(i.getAction())&&active==this){bar.toggle();return START_NOT_STICKY;}
+        if("toggle".equals(i.getAction())&&active==this){if(bar.returnToDash)bar.toggleMap();else bar.toggle();return START_NOT_STICKY;}
         lastSummary="";ongoing=notice("");
         try{
             String target=gps.target();gpsSource.changed(target);
@@ -90,6 +92,7 @@ public final class Overlay extends Service {
         if(handoff){
             waitingUntil=SystemClock.elapsedRealtime()+8000;
             owner.overlayReady();
+            if(bar.returnToDash)refreshNotice();
         }
         tick.run();return START_NOT_STICKY;
     }
@@ -113,7 +116,10 @@ public final class Overlay extends Service {
         }
         if(gpsReady)gps.sync(provider);
         draw(false);
-        if(bar.failed){abort();return;}
+        if(bar.failed){
+            android.widget.Toast.makeText(Overlay.this,t("悬浮窗显示失败，请检查系统权限","Overlay failed. Check permissions"),1).show();
+            abort();return;
+        }
         h.postDelayed(this,750);
     }};
     void draw(boolean restyle){
@@ -123,7 +129,7 @@ public final class Overlay extends Service {
         updateNotice(fields);
         bar.render(fields,restyle);
     }
-    void reset(){boolean folded=bar.folded;bar.hide();bar=new FloatBar(this);bar.folded=folded;draw(true);}
+    void reset(){boolean folded=bar.folded,returning=bar.returnToDash,hidden=bar.mapHidden;bar.hide();bar=new FloatBar(this);bar.folded=folded;bar.returnToDash=returning;bar.mapHidden=hidden;draw(true);}
     public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);reset();}
     public void onDestroy(){
         if(active==this)active=null;

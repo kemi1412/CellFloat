@@ -6,21 +6,21 @@ import javax.imageio.*;
 public final class SpeedSheet {
     public static void main(String[] args)throws Exception{
         ThemeSheet face=new ThemeSheet();
-        BufferedImage bmp=new BufferedImage(1472,456,BufferedImage.TYPE_INT_RGB);
+        BufferedImage bmp=new BufferedImage(1480,1220,BufferedImage.TYPE_INT_RGB);
         Graphics2D g=face.g=bmp.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(0x081320));g.fillRect(0,0,1472,456);
-        String[] label={"经典指针","分段竞速","横向游标"};
-        for(int i=0;i<3;i++){
-            g.translate(32+i*480,0);
-            face.type(label[i],222,42,27,420,0xffecf8ff,1);
-            g.translate(0,80);
-            g.setPaint(new GradientPaint(0,0,new Color(0x165581),444,304,new Color(0x052242)));
-            g.fillRoundRect(0,0,444,304,58,58);
-            SpeedDial.draw(face,i+1,120,"GPS速度","36.8","km/h",444,304,0xffffdb65,0xfff8fdff);
-            g.translate(-32-i*480,-80);
+        g.setColor(new Color(0x081320));g.fillRect(0,0,1480,1220);
+        face.type("CellFloat   /   速度表图鉴",240,56,34,425,0xffedffff,1);
+        face.type("示例  68.4 km/h     ·     量程  0–120 km/h",1200,56,22,490,0xff99c7d6,0);
+        for(int i=0;i<SpeedDial.LAST;i++){
+            int x=30+i%4*360,y=108+i/4*276;
+            g.translate(x,y);
+            g.setPaint(new GradientPaint(0,0,new Color(0x173348),340,210,new Color(0x0e1e32)));
+            g.fillRoundRect(0,0,340,210,40,40);
+            SpeedDial.draw(face,i+1,120,"GPS 速度","68.4","km/h",340,210,0xff62ecda,0xfff4f8ff);
+            face.type(SpeedDial.ZH[i+1],170,236,22,310,0xffdaefff,0);
+            g.translate(-x,-y);
         }
-        face.type("示例读数  ·  同一底色  /  量程 0–120 km/h",736,422,21,1280,0xffb2cbe0,0);
         g.dispose();ImageIO.write(bmp,"png",new File(args[0]));
     }
 }

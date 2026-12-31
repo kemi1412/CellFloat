@@ -38,6 +38,9 @@ Android 8.0 or later. Bluetooth LE board support includes JK, ANT, JBD and DALY 
 
 ## 简体中文
 
+[查看 Test 4 中文项目说明](README.zh-CN.md) · [S80 操作指南](TEST4.zh-CN.md)
+
+
 ### v0.8.3 Test 3
 
 新增实验性的 JBD 用户密码认证流程，认证成功后继续现有只读查询；并包含 v0.8.2 的悬浮窗与仪表更新。Test 3 使用独立包名 `cn.cellfloat.monitor.preview3`。

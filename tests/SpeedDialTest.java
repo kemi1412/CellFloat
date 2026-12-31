@@ -13,14 +13,14 @@ final class SpeedDialTest extends Cluster.Face {
         SpeedDialTest f=new SpeedDialTest();
         for(String v:new String[]{null,"—","NaN","Infinity","","-1"})if(SpeedDial.fraction(v,120)!=-1)throw new AssertionError();
         int n=0;
-        for(int mode=1;mode<=3;mode++)for(int range:new int[]{60,120,180})for(int width:new int[]{96,220,440,740}){
+        for(int mode=1;mode<=SpeedDial.LAST;mode++)for(int range:new int[]{60,120,180})for(int width:new int[]{96,220,440,740}){
             f.w=width;f.h=220;f.marks=0;
             SpeedDial.draw(f,mode,range,"GPS","—","km/h",f.w,f.h,-1,-1);
             int missing=f.marks;
             for(int v=0;v<=180;v++){
                 f.marks=0;
                 if(SpeedDial.fraction(""+v,range)!=Math.min(1,v/(float)range))throw new AssertionError();
-                SpeedDial.draw(f,mode,range,"GPS",""+v,"km/h",f.w,f.h,-1,-1);
+                SpeedDial.draw(f,mode,range,"GPS",v+".8","km/h",f.w,f.h,-1,-1);
                 if(f.marks<=missing)throw new AssertionError();n++;
             }
         }

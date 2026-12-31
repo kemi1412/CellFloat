@@ -27,27 +27,49 @@ final class FloatHandle extends View {
     FloatHandle(Context c,FloatBar bar){
         super(c);this.bar=bar;p=c.getSharedPreferences("ui",0);
         wm=c.getSystemService(WindowManager.class);lp=bar.params(dp(42));lp.height=dp(56);
-        setOnClickListener(v->{closeMenu();if(usable())bar.toggle();});
+        setOnClickListener(v->{closeMenu();if(usable()){if(!bar.returnToDash)bar.toggle();}});
         setOnLongClickListener(v->{menu();return true;});
     }
     boolean usable(){return Modes.allowed(getContext())&&!getContext().getSystemService(KeyguardManager.class).isKeyguardLocked();}
     void place(Rect r,boolean collapsed){
         safe.set(r);folded=collapsed;
-        lp.width=Math.min(dp(40),safe.width());lp.height=Math.min(dp(56),safe.height());
-        if(!down){
+        if(bar.returnToDash)lp.flags|=WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+        else lp.flags&=~WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+        lp.width=Math.min(dp(bar.returnToDash?19:40),safe.width());
+        lp.height=Math.min(dp(bar.returnToDash?64:56),safe.height());
+        if(bar.returnToDash&&!down){
+            lp.x=safe.left;
+            lp.y=safe.top+Rail.anchor(safe.height()-lp.height,p.getInt(bar.axis()+"sideY",280));
+        }else if(!down){
             lp.x=p.getBoolean(bar.axis()+"tabLeft",false)?safe.left:safe.right-lp.width;
             lp.y=safe.top+Rail.anchor(safe.height()-lp.height,p.getInt(bar.axis()+"tabY",680));
         }
-        setContentDescription(collapsed?t("展开浮窗，长按切换模式","Expand, hold for modes"):t("收起浮窗，长按切换模式","Collapse, hold for modes"));
+        if(android.os.Build.VERSION.SDK_INT>=29)setSystemGestureExclusionRects(bar.returnToDash?
+            java.util.Collections.singletonList(new Rect(0,0,lp.width,lp.height)):java.util.Collections.emptyList());
+        setContentDescription(bar.returnToDash?t("轻点切换读数，右滑展开完整仪表","Tap for readings, swipe right for dashboard"):collapsed?t("展开浮窗，长按切换模式","Expand, hold for modes"):t("收起浮窗，长按切换模式","Collapse, hold for modes"));
         if(getParent()==null)wm.addView(this,lp);else if(!down)wm.updateViewLayout(this,lp);
         invalidate();
     }
+    boolean queued;
+    final Runnable reposition=this::commitPosition;
+    void commitPosition(){
+        queued=false;
+        if(isAttachedToWindow())try{wm.updateViewLayout(this,lp);invalidate();}catch(RuntimeException ignored){}
+    }
     void detach(){
+        removeCallbacks(reposition);queued=false;
         down=false;removeCallbacks(hold);closeMenu();animate().cancel();
         try{wm.removeViewImmediate(this);}catch(RuntimeException ignored){}
     }
     @Override protected void onDraw(Canvas c){
         float w=getWidth(),h=getHeight(),x=w/2,y=h/2;
+        if(bar.returnToDash){
+            paint.setStyle(Paint.Style.FILL);paint.setColor(0xb00b1729);
+            c.drawRoundRect(-w*.4f,h*.09f,w*.6f,h*.91f,w*.29f,w*.29f,paint);
+            paint.setColor(Color.WHITE);
+            c.drawRoundRect(w*.22f,h*.26f,w*.33f,h*.74f,dp(2),dp(2),paint);
+            return;
+        }
         boolean left=lp.x<safe.centerX();
         c.save();if(left)c.scale(-1,1,x,y);
         paint.setStyle(Paint.Style.FILL);paint.setColor(folded?0xf077f3d9:0xed102333);
@@ -58,6 +80,7 @@ final class FloatHandle extends View {
         Ink.icon(c,paint,12,w*.66f,y,w*.52f,folded?0xff072336:0xff87f8e1);c.restore();
     }
     @Override public boolean onTouchEvent(MotionEvent e){
+        if(bar.returnToDash)return sideTouch(e);
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
                 down=true;moving=held=false;startY=e.getRawY();startX=e.getRawX();sy=lp.y;sx=lp.x;
@@ -69,13 +92,46 @@ final class FloatHandle extends View {
                 moving=true;removeCallbacks(hold);closeMenu();
                 lp.y=Math.min(safe.bottom-lp.height,Math.max(safe.top,sy+Math.round(dy)));
                 lp.x=sx+dx+lp.width/2f<safe.centerX()?safe.left:safe.right-lp.width;
-                try{wm.updateViewLayout(this,lp);invalidate();}catch(RuntimeException ignored){}break;
+                if(!queued){queued=true;postOnAnimation(reposition);}break;
             case MotionEvent.ACTION_UP:
-                removeCallbacks(hold);down=false;
+                removeCallbacks(hold);down=false;if(queued){removeCallbacks(reposition);commitPosition();}
                 if(moving)p.edit().putBoolean(bar.axis()+"tabLeft",lp.x==safe.left)
                     .putInt(bar.axis()+"tabY",Rail.encode(safe.height()-lp.height,lp.y-safe.top,680)).apply();
                 else if(!held)performClick();break;
-            case MotionEvent.ACTION_CANCEL:removeCallbacks(hold);down=false;break;
+            case MotionEvent.ACTION_CANCEL:removeCallbacks(hold);down=false;if(queued){removeCallbacks(reposition);commitPosition();}break;
+        }
+        return true;
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        if(bar.returnToDash&&event.getActionMasked()==MotionEvent.ACTION_OUTSIDE){
+            bar.mapPressed();return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+    private int sideMode;
+    private boolean sideTouch(MotionEvent e){
+        int action=e.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            down=true;sideMode=0;startX=e.getRawX();startY=e.getRawY();sy=lp.y;
+            return true;
+        }
+        if(!down)return true;
+        float dx=e.getRawX()-startX,dy=e.getRawY()-startY;
+        if(sideMode==0)sideMode=RideGeometry.motion(dx,dy,dp(5),false);
+        if(action==MotionEvent.ACTION_MOVE&&sideMode>0){
+            if(sideMode==2)lp.y=Math.max(safe.top,Math.min(safe.bottom-lp.height,sy+Math.round(dy)));
+            else lp.x=safe.left+Math.max(0,Math.min(safe.width()-lp.width,Math.round(dx)));
+            if(!queued){queued=true;postOnAnimation(reposition);}
+        }
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+            down=false;removeCallbacks(reposition);lp.x=safe.left;
+            if(action==MotionEvent.ACTION_CANCEL)lp.y=sy;
+            else if(sideMode==2)p.edit().putInt(bar.axis()+"sideY",Rail.encode(safe.height()-lp.height,lp.y-safe.top,280)).apply();
+            commitPosition();
+            if(action==MotionEvent.ACTION_UP&&usable()){
+                if(sideMode==1&&dx>dp(16))launch(SlideDashboard.class);
+                else if(sideMode==0)bar.toggleMap();
+            }
         }
         return true;
     }

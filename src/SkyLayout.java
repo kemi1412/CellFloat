@@ -46,7 +46,7 @@ final class SkyLayout {
             if(ride.isEmpty())return out;
             int hero=ride.remove(0),n=ride.size(),cols=n>6?3:2;
             float y=start+infoH;
-            float fraction=n==0?1:limit(.584f-.026f*n+.13f*(aspect-.5f),.316f,.6f);
+            float fraction=n==0?1:limit(.48f-.024f*n+.1f*(aspect-.5f),.235f,.52f);
             float heroH=(1-y)*fraction;
             out.add(new Cell(hero,0,0,y,1,heroH));
             if(n>0)grid(out,ride,0,y+heroH,1,1-y-heroH,cols,1);

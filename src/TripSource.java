@@ -47,6 +47,8 @@ final class TripSource implements LocationListener {
         boolean measured=l.hasSpeed()&&Float.isFinite(l.getSpeed())&&l.getSpeed()>=0&&l.getSpeed()<50;
         if(!ride.onLocation(l.getLatitude(),l.getLongitude(),measured?3.6*l.getSpeed():Double.NaN,l.getAccuracy(),at))return;
         fix=at;speedAvailable=measured;
+        if(Monitor.active==null||!Monitor.active.ownsGps())
+            RideBook.get(c).gps(at,ride,measured?3.6*l.getSpeed():Double.NaN);
     }
     public void onProviderEnabled(String s){}
     public void onProviderDisabled(String s){if(s.equals(provider)){fix=0;speedAvailable=false;ride.interruptFix();}}

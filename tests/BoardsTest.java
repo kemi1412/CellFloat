@@ -35,6 +35,8 @@ public class BoardsTest {
         p.feed(daly(147,0,0,0,0,0,0,39,16));
         Protocol.Data d=p.feed(daly(148,16,2));
         check(d!=null&&d.mv==52000&&d.ma==-1000&&d.soc==80&&d.delta==10&&d.temperature==30&&d.remainingAh==10);
+        check(d.probes(25,1500,31).mean==28&&d.hottest==3&&d.temperature==31);
+        check(d.withRide(1,2,3,4,5).hottest==3);
         byte[] bad=daly(144);bad[12]++;check(p.feed(bad)==null&&p.rejected>0);
         System.out.println(count+" synthetic JBD/DALY checks passed");
     }

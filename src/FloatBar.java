@@ -40,7 +40,59 @@ final class FloatBar {
     int[] order=new int[0];
     Padlock lock;
     FloatHandle tab;
-    boolean folded,folding;
+    private MapReadings mapView;
+    private MapDashboard fullMap;
+    private boolean fullMode(){return prefs.getBoolean("mapLandscape",true);}
+    boolean mapHidden;
+    private boolean checking,detected;
+    private long lastCheck;
+    private void removeReadings(){
+        if(mapView!=null){mapView.detach();mapView=null;}
+        if(fullMap!=null){fullMap.detach();fullMap=null;}
+    }
+    void mapPressed(){if(fullMap!=null)fullMap.mapPressed();else if(mapView!=null)mapView.mapPressed();}
+    void toggleMap(){
+        if(!fullMode()&&prefs.getInt("mapMode",0)==MapLayout.TAB){
+            android.widget.Toast.makeText(ctx,t("右滑打开完整仪表","Swipe right for dashboard"),0).show();return;
+        }
+        mapHidden=!mapHidden;
+        if(mapHidden)removeReadings();
+        else redraw(false);
+        if(Overlay.active!=null)Overlay.active.refreshNotice();
+        android.widget.Toast.makeText(ctx,mapHidden?t("已隐藏读数，再点侧条恢复","Hidden. Tap again to show"):
+            t("已恢复地图仪表设置","Map display restored"),0).show();
+    }
+    private boolean guidance(){
+        if(!prefs.getBoolean("mapGuidanceOnly",false))return true;
+        if(!RouteNotice.connected()){detected=false;return false;}
+        long now=SystemClock.elapsedRealtime();
+        if(!checking&&(lastCheck==0||now-lastCheck>=2500)){
+            lastCheck=now;checking=true;
+            String pkg=ctx.getSharedPreferences("dashboard",0).getString("lastMap",RouteNotice.PACKAGES[0]);
+            new Thread(()->{
+                boolean result=RouteNotice.guiding(pkg);
+                main.post(()->{checking=false;detected=result;});
+            },"map-status").start();
+        }
+        return detected;
+    }
+    private void showReadings(String[] fields){
+        int mode=prefs.getInt("mapMode",0);
+        if(!returnToDash||mapHidden||(!fullMode()&&mode==MapLayout.TAB)||!guidance()){removeReadings();return;}
+        try{
+            if(fullMode()){
+                if(fullMap==null)fullMap=new MapDashboard(ctx,this);
+                fullMap.update(safe,tab.lp.width,fields);
+                return;
+            }
+            if(mapView==null)mapView=new MapReadings(ctx,this);
+            mapView.update(safe,tab.lp.width,fields,mode);
+        }catch(RuntimeException denied){
+            removeReadings();mapHidden=true;
+            android.widget.Toast.makeText(ctx,t("读数浮窗不可用，保留侧条","Map overlay unavailable"),0).show();
+        }
+    }
+    boolean folded,folding,returnToDash;
     static void appear(View v){
         v.animate().cancel();v.setAlpha(0f);v.setScaleX(.84f);v.setScaleY(.84f);
         v.animate().alpha(1).scaleX(1).scaleY(1).setDuration(220)
@@ -59,7 +111,7 @@ final class FloatBar {
     void toggle(){
         if(!Modes.allowed(ctx)||ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())return;
         main.removeCallbacks(finishFold);main.removeCallbacks(rotate);
-        folded=!folded;
+        removeReadings();returnToDash=false;folded=!folded;
         if(folded){
             folding=true;
             for(Bubble b:bubbles)if(b!=null){
@@ -74,7 +126,15 @@ final class FloatBar {
         if(Overlay.active!=null)Overlay.active.refreshNotice();
         redraw(true);
     }
-    void removeTab(){if(tab!=null){tab.detach();tab=null;}}
+    void removeTab(){removeReadings();if(tab!=null){tab.detach();tab=null;}}
+    void attachSideTab(){
+        folded=returnToDash=true;
+        if(!Settings.canDrawOverlays(ctx)||
+            ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())
+            throw new IllegalStateException("Side tab unavailable");
+        safe.set(readSafeBounds());
+        placeTab(false);
+    }
     void placeTab(boolean screen){
         if(screen){removeTab();return;}
         if(tab==null){tab=new FloatHandle(ctx,this);tab.place(safe,folded);appear(tab);}
@@ -95,6 +155,7 @@ final class FloatBar {
     private static int limit(int n,int low,int high){return Math.max(low,Math.min(high,n));}
     // Detach touchable windows without touching the selected metrics, GPS or saved positions.
     private void clearWindows(){
+        if(pendingMask!=0){Choreographer.getInstance().removeFrameCallback(moveFrame);pendingMask=0;}
         for(int i=0;i<COUNT;i++)remove(i);
         removeLock();removeTab();shownMask=0;folding=false;main.removeCallbacks(finishFold);
     }
@@ -141,7 +202,7 @@ final class FloatBar {
             if(selectedId<0||(mask&1<<selectedId)==0)selectedId=order.length==0?-1:order[0];
             if(!folded&&carousel&&order.length>1)main.postDelayed(rotate,1000L*limit(prefs.getInt(prefix+"seconds"+selectedId,3),1,30));
         }
-        if(Modes.home!=null&&Modes.home.dialogInFront()){
+        if(!returnToDash&&Modes.home!=null&&Modes.home.dialogInFront()){
             if(windowsAttached())clearWindows();
             return;
         }
@@ -150,7 +211,7 @@ final class FloatBar {
             Rect bounds=readSafeBounds();
             if(folded){
                 if(screen){clearWindows();return;}
-                safe.set(bounds);placeTab(false);return;
+                safe.set(bounds);placeTab(false);showReadings(fields);return;
             }
             if(physical!=0&&merged)prepareRail(bounds,prefix,change);
             else if(physical!=0)prepare(bounds,prefix,selected,mask,physical);
@@ -242,7 +303,22 @@ final class FloatBar {
         for(Bubble b:bubbles)if(b!=null)b.tracking=false;
     }
     // Only a user drag writes a layout. No automatic reflow can overwrite the full group.
+    private int pendingMask;
+    private final Choreographer.FrameCallback moveFrame=time->flushMove();
+    private void queueMove(int mask){
+        if(pendingMask==0)Choreographer.getInstance().postFrameCallback(moveFrame);
+        pendingMask|=mask;
+    }
+    private void flushMove(){
+        int mask=pendingMask;
+        pendingMask=0;
+        if(mask!=0)updateWindows(mask);
+    }
     void savePositions(){
+        if(pendingMask!=0){
+            Choreographer.getInstance().removeFrameCallback(moveFrame);
+            flushMove();
+        }
         if(positionKey==null||shownMask==0)return;
         String k=positionKey;
         if(merged){
@@ -271,7 +347,7 @@ final class FloatBar {
         else{l=wi.getSystemWindowInsetLeft();t=wi.getSystemWindowInsetTop();r=wi.getSystemWindowInsetRight();b=wi.getSystemWindowInsetBottom();}
         if(haveInsets&&l==insetLeft&&t==insetTop&&r==insetRight&&b==insetBottom)return;haveInsets=true;insetLeft=l;insetTop=t;insetRight=r;insetBottom=b;requestRelayout();}
     private void requestRelayout(){if(relayoutPosted)return;relayoutPosted=true;main.post(()->{relayoutPosted=false;for(Bubble b:bubbles)if(b!=null){redraw(false);break;}});}
-    private void updateWindows(int mask){try{for(int i=0;i<COUNT;i++)if((mask&(1<<i))!=0&&bubbles[i]!=null){windows[i].x=x[i];windows[i].y=y[i];wm.updateViewLayout(bubbles[i],windows[i]);}}
+    private void updateWindows(int mask){try{for(int i=0;i<COUNT;i++)if((mask&(1<<i))!=0&&bubbles[i]!=null&&(windows[i].x!=x[i]||windows[i].y!=y[i])){windows[i].x=x[i];windows[i].y=y[i];wm.updateViewLayout(bubbles[i],windows[i]);}}
         catch(RuntimeException e){hide();failed=true;}}
     void ensureLock(){
         int d=Math.min(dp(46),Math.min(safe.width(),safe.height()));boolean create=lock==null;
@@ -367,6 +443,6 @@ final class FloatBar {
         void move(MotionEvent e){int dx=Math.round(e.getRawX()-downX),dy=Math.round(e.getRawY()-downY);dragging|=(long)dx*dx+(long)dy*dy>(long)touchSlop*touchSlop;if(!dragging)return;
              if(dragMask==0)return;int minDx=Integer.MIN_VALUE,maxDx=Integer.MAX_VALUE,minDy=Integer.MIN_VALUE,maxDy=Integer.MAX_VALUE;
             for(int i=0;i<COUNT;i++)if((dragMask&(1<<i))!=0){minDx=Math.max(minDx,safe.left-startX[i]);maxDx=Math.min(maxDx,safe.right-width(i)-startX[i]);minDy=Math.max(minDy,safe.top-startY[i]);maxDy=Math.min(maxDy,safe.bottom-height(i)-startY[i]);}
-            dx=limit(dx,minDx,Math.max(minDx,maxDx));dy=limit(dy,minDy,Math.max(minDy,maxDy));for(int i=0;i<COUNT;i++)if((dragMask&(1<<i))!=0){x[i]=startX[i]+dx;y[i]=startY[i]+dy;}updateWindows(dragMask);}
+            dx=limit(dx,minDx,Math.max(minDx,maxDx));dy=limit(dy,minDy,Math.max(minDy,maxDy));for(int i=0;i<COUNT;i++)if((dragMask&(1<<i))!=0){x[i]=startX[i]+dx;y[i]=startY[i]+dy;}queueMove(dragMask);}
     }
 }

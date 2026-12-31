@@ -12,6 +12,10 @@ public final class ThemeSheet extends Cluster.Face {
     static String[] styles={"极光环轨","赤焰竞速","冰川日光","紫电脉冲","深海双翼","赛道横尺","落日弧光","静夜数字"};
     static String[] values={"52.76","-8.63","79","12","31.60","-455","56.4","1.78","36.8","18.42","42","16:08","晴","24","58"};
     static String[] info={"12/17 周四","天气","室外温度","相对湿度"};
+    float length(String text,float size,int weight){
+        Font f=new Font(text.matches(".*[一-龥].*")?"Noto Sans CJK SC":"DejaVu Sans",weight,1).deriveFont(size);
+        return (float)f.getStringBounds(text,g.getFontRenderContext()).getWidth();
+    }
     void type(String s,float x,float y,float size,float max,int color,int weight){
         if(s.isEmpty())return;
         boolean cn=s.matches(".*[一-龥].*");

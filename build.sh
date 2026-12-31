@@ -17,21 +17,26 @@ aapt2 compile --dir res -o "$out/res.zip"
 manifest=AndroidManifest.xml
 extra=()
 suffix=""
-if [[ "${SIDE_BY_SIDE:-0}" == 1 ]]; then
-  manifest="$out/AndroidManifest.xml"
-  if [[ "${PREVIEW_SLOT:-1}" == 3 ]]; then
-    sed 's/android:label="BMS Float"/android:label="BMS Float Test 3"/' AndroidManifest.xml > "$manifest"
+if [[ "${STUDIO:-0}" == 1 ]]; then
+  manifest=StudioManifest.xml
+  extra=(--rename-manifest-package cn.cellfloat.studio)
+  suffix="-studio"
+elif [[ "${SIDE_BY_SIDE:-0}" == 1 ]]; then
+  if [[ "${PREVIEW_SLOT:-1}" == 4 ]]; then
+    extra=(--rename-manifest-package cn.cellfloat.monitor.preview4)
+  elif [[ "${PREVIEW_SLOT:-1}" == 3 ]]; then
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview3)
   elif [[ "${PREVIEW_SLOT:-1}" == 2 ]]; then
-    sed 's/android:label="BMS Float"/android:label="BMS Float Test 2"/' AndroidManifest.xml > "$manifest"
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview2)
   else
-    sed 's/android:label="BMS Float"/android:label="BMS Float Test"/' AndroidManifest.xml > "$manifest"
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview)
   fi
   suffix="-test"
 fi
-aapt2 link -o "$out/resources.apk" -I "$android" --manifest "$manifest" "${extra[@]}" --java "$out/gen" "$out/res.zip"
+mkdir -p "$out/assets/whale"
+cp assets/wechat-donation.webp "$out/assets/"
+cp assets/whale/{LICENSE.txt,list.txt,51.webp} "$out/assets/whale/"
+aapt2 link -A "$out/assets" -o "$out/resources.apk" -I "$android" --manifest "$manifest" "${extra[@]}" --java "$out/gen" "$out/res.zip"
 if command -v javac >/dev/null; then compiler=(javac --release 8); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options); fi
 "${compiler[@]}" -encoding UTF-8 -classpath "$android" -d "$out/classes" src/*.java "$out/gen/cn/cellfloat/monitor/R.java"
 if command -v jar >/dev/null; then jar cf "$out/app.jar" -C "$out/classes" .; else
