@@ -734,3 +734,7 @@
 ### S118 · 0.8.3 Test4 (63) / DIY 0.19 (19) · 接续 S117
 - 修复嘉佰达 JBD 每次连接需重新输入只读密码。更新 Main、JbdPrompt、Monitor、两份清单、指南和 JBD-AUTH，新增 JbdVault、JbdRecord 及 tests/JbdRecordTest 并纳入 tests/run.sh。默认不勾选，用户选择记住后仅在认证通过且收到有效读数后以 Android Keystore 和 AES-GCM 加密保存，按地址隔离。可以单板清除，删除设备同步清除。断线超时不删，明确拒绝后清除。已获授权时同一连接不重复探测。未改变系统配对或其他协议。
 - tests/run.sh 通过，含 87 项 JBD 用户认证检查、凭据加解密与设备隔离测试。Test4、DIY 的 zipalign、v2/v3、各自 S117 同签名检查通过。未用 Android 实机验证 Keystore 或连接实际嘉佰达板，下一步核验重启重连、换板、拒绝后重输和清除流程。
+
+### S118 · GitHub 发布准备
+- 更新 build.sh，主应用和并列预览构建统一使用应用名 BMS Float，不再通过 sed 添加 Test 后缀；保留并列预览的独立包名和原签名构建流程。补充 CHANGELOG.md 发布记录。
+- 本地重新构建预览包，核对 APK 应用名为 BMS Float，tests/run.sh 的 62 项检查通过。项目已推送至 kemi1412/CellFloat。未新增真机验证，功能和协议无改动。
