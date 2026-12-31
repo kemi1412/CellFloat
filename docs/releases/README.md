@@ -2,7 +2,7 @@
 
 ## 更新日志
 
-- [S118 源码变化与各版本更新日志](../../CHANGELOG.md)
+- [S118 主应用与 DIY 下载](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · [各版本更新日志](../../CHANGELOG.md)
 - [0.8.3 Test 3（S61，版本代码 11）](CHANGELOG-0.8.3.md) · [下载页](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3)
 - [0.8.2 更新说明](CHANGELOG-0.8.2.md)
 - [0.8.1 更新说明](CHANGELOG-0.8.1.md)

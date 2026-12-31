@@ -1,6 +1,8 @@
 # 更新日志
 
-## 0.8.3 · S118（源码，尚未发布 APK）
+## [0.8.3 · S118](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · Android APK + DIY 0.19
+
+The main APK adds a map overlay, trip comparisons, theme tools and optional per-device JBD password storage. It installs separately from Test 3 and Test 4.
 
 与发布页上的 Test 3 相比，版本代码从 11 升至 63。以下是 [S118 使用指南](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md) 中的主要变化：
 

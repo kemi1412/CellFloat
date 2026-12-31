@@ -1,6 +1,6 @@
 # BMS Float · 第一次使用
 
-[返回首页](README.md) · [下载与版本说明](README.md#选哪个版本) · [English](docs/English.md)
+[返回首页](README.md) · [下载与版本说明](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · [English](docs/English.md)
 
 先停车完成设置。只想用 GPS 看速度和里程，可以跳过连接保护板这一步。
 
@@ -23,7 +23,7 @@
 | 扫不到保护板 | 蓝牙权限、协议选择，以及厂商应用是否仍占用连接。 |
 | 浮窗里没有读数 | 点首页「查看原因」，分别检查蓝牙连接和 GPS 信号。 |
 | 有电量却没有续航 | 检查容量设置和有效骑行样本，单靠电量百分比不足以估算里程。 |
-| 桌面名称带 Test 3 | 这是发布页的 S61 安装包。S118 需要[从源码构建](docs/development/BUILD.md)。 |
+| 桌面名称带 Test 3 | 这是旧版。请[安装 S118 主应用](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk)，重新授权并连接。 |
 
 ## 继续阅读
 

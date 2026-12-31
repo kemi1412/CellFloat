@@ -8,8 +8,8 @@ Keep battery readings visible over a navigation app or switch to a full-screen d
 
 ## Choose a build
 
-- **[Download the 0.8.3 Test 3 APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3/BMS-Float-v0.8.3-test3.apk)** (S61, version code 11). This preview installs separately as `cn.cellfloat.monitor.preview3`. See the [release notes and checksums](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3).
-- **[Build from main](development/BUILD.md)** (S118, version code 63). This newer source also reports 0.8.3 but drops the Test suffix. It adds a map dashboard, theme tools and optional encrypted storage of JBD read-only passwords. There is no S118 APK on the releases page.
+- **[Download BMS Float 0.8.3 · S118](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk)** (version code 63). The main app installs separately from Test 3 and Test 4.
+- [DIY editor, sources and checksums](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · [Build from source](development/BUILD.md)
 
 ## First ride
 

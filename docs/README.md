@@ -1,11 +1,11 @@
 # BMS Float 文档
 
-[首页](../README.md) · [第一次使用](../README.zh-CN.md) · [English](English.md) · [下载 APK](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3)
+[首页](../README.md) · [第一次使用](../README.zh-CN.md) · [English](English.md) · [下载 APK](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118)
 
 ## 使用指南
 
 - **安装了 Test 3** → [S61 使用指南](user-guide/BMS-Float-v0.8.3-S61.md#三步上手)
-- **从 main 构建** → [S118 按场景查找](user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#按场景查找)
+- **当前发布版** → [S118 按场景查找](user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#按场景查找)
 - [主题与 DIY 说明](user-guide/THEMES.zh-CN.md)
 
 ## 技术说明

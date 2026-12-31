@@ -1,27 +1,48 @@
-![BMS Float](docs/images/bms-float.svg)
+# BMS Float · 电池浮窗与骑行仪表 / Battery overlay & ride dashboard
 
-# BMS Float · 电池浮窗与骑行仪表
+**[下载主应用 · Download APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk)**　·　[版本说明 / Release notes](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118)　·　Android 8.0+ · 0.8.3 · S118 (63)
 
-在安卓手机上通过蓝牙读取电池保护板数据。骑行时打开地图，仍能在浮窗里看到电量、电压、电流和单体压差；也可以把手机横过来当全屏仪表。
+导航时用浮窗查看电量、电压、电流和单体压差。切换到全屏仪表，可查看 GPS 速度、里程和行程曲线。只用 GPS 时，无需连接保护板。
 
-**[下载 APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3/BMS-Float-v0.8.3-test3.apk)**　·　[中文上手指南](README.zh-CN.md)　·　[更新日志](CHANGELOG.md)　·　[English](docs/English.md)
+See battery level, voltage, current and cell imbalance over your map. Switch to a full-screen dashboard for GPS speed, distance and trip history. GPS works without a battery connection.
 
-> **下载前请看版本**：上面的 APK 是 **0.8.3 Test 3**，安装后名称带 Test 3。去掉后缀的 **BMS Float** 是较新的 S118 源码，尚未发布对应 APK。
+## 功能预览 / Feature previews
 
-## 选哪个版本？
+以下为项目原画配合示例数据制作的示意图，并非实机截图。 / Illustrations using project artwork and sample data, not device screenshots.
 
-| 想做什么 | 对应版本 | 入口 |
+| 全屏仪表 · Dashboard | 导航浮窗 · Overlay |
+| :---: | :---: |
+| ![Dashboard](docs/images/preview-1.jpg) | ![Overlay](docs/images/preview-2.jpg) |
+| **行程曲线 · Trip history** | **骑行伙伴 · Companions** |
+| ![Trip history](docs/images/preview-3.jpg) | ![Companions](docs/images/preview-4.jpg) |
+| **分段记录 · Laps** | **主题搭配 · Themes** |
+| ![Laps](docs/images/preview-5.jpg) | ![Themes](docs/images/preview-6.jpg) |
+
+<details><summary>内置背景原图 / Original backgrounds</summary>
+
+| 极光 · Aurora | 樱花 · Sakura | 城市 · Metro |
 | --- | --- | --- |
-| 直接安装体验 | 0.8.3 · S61，版本代码 11 | [发布说明与校验文件](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3) · [使用说明](docs/user-guide/BMS-Float-v0.8.3-S61.md#三步上手) |
-| 使用新版仪表、地图浮窗或记住 JBD 密码 | 0.8.3 · S118，版本代码 63 | [下载源码](https://github.com/kemi1412/CellFloat/archive/refs/heads/main.zip) · [自行构建](docs/development/BUILD.md) |
+| ![Aurora](res/drawable-nodpi/aurora.png) | ![Sakura](res/drawable-nodpi/sakura.png) | ![Metro](res/drawable-nodpi/metro.png) |
+| ![Coast](res/drawable-nodpi/coast.png) | ![Dunes](res/drawable-nodpi/dunes.png) | ![Mist](res/drawable-nodpi/mist.png) |
+| 海岸 · Coast | 沙丘 · Dunes | 薄雾 · Mist |
 
-## 骑行时怎么用
+</details>
 
-- **看电池**：在「设备」选择保护板协议，扫描连接。支持极空 JK、蚂蚁 ANT、嘉佰达 JBD 和 DALY A5 的部分型号，具体字段取决于固件。
-- **看速度和里程**：没有连接保护板也能用 GPS 记录骑行。续航估算还需要电池容量和能耗数据。
-- **看导航**：使用悬浮卡片，或在 S118 中[把仪表放到地图上](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#导航时在地图上显示仪表)。
-- **调整仪表**：在 S118 中[编辑布局](docs/user-guide/BMS-Float-v0.8.3-S118.zh-CN.md#编辑布局与预览)，也可以导入[主题示例](themes/)。
+## 下载与安装 / Downloads
 
-支持 **Android 8.0 及以上**。首次连接请与厂商应用核对读数。JBD 只读密码流程已做离线测试，仍需在目标保护板上验证。
+| S118 | 用途 / Use |
+| --- | --- |
+| [BMS Float APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk) | 日常使用，只需安装这个。 / The only app needed for riding. |
+| [CellFloat DIY 0.19](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/CellFloat-DIY-0.19-S118.apk) | 可选的独立主题编辑器。 / Optional theme editor. |
+| [轻量源码 / Source ZIP](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-S118-Source-Lite.zip) | 可构建源码，不含完整鲸鱼资源库。 / Buildable source without the full whale library. |
+| [原始项目 / Original archive](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/CellFloat-S118.tar.xz) | 含主题、视频及原始 Test 4 包。安装新版请点第一项。 / Includes themes, video and the original Test 4 build. Use the first link to install. |
 
-[全部文档](docs/README.md) · [历史版本](https://github.com/kemi1412/CellFloat/releases) · [反馈问题](https://github.com/kemi1412/CellFloat/issues) · [MIT 许可](LICENSE)
+主应用与旧 Test 3 / Test 4 独立安装，设置不共享。连接前请断开旧版与厂商应用。 / The main app installs alongside Test 3 and Test 4 with separate settings. Disconnect older builds and the vendor app before connecting.
+
+## 首次使用 / First ride
+
+1. 选择保护板协议，允许蓝牙扫描并连接。 / Select the board protocol, allow Bluetooth scanning and connect.
+2. 开启浮窗权限；使用 GPS 时允许精准定位。 / Allow display over other apps and enable precise location for GPS.
+3. 对照厂商应用核实读数。支持 JK、ANT、JBD 和 DALY A5 的部分型号。 / Verify readings with the vendor app. Compatibility varies by model and firmware across JK, ANT, JBD and DALY A5.
+
+[中文上手](README.zh-CN.md) · [English guide](docs/English.md) · [主题 / Themes](themes/) · [构建 / Build](docs/development/BUILD.md) · [更新日志 / Changelog](CHANGELOG.md) · [文档 / Docs](docs/README.md) · [MIT](LICENSE)
