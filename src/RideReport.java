@@ -221,15 +221,15 @@ final class RideReport {
         tabs(body,new String[]{t("最近 100 次","Last 100"),t("近 7 天","7 days"),t("近 30 天","30 days")},span,i->{span=i;records();});
         long since=span==0?0:System.currentTimeMillis()-(span==1?7:30)*86400000L;
         ArrayList<RideMeter> list=TraceData.trips(log,since,sort);
-        double km=0;long ms=0;double longest=0;
-        for(RideMeter r:list){km+=r.km;ms+=r.ms;longest=Math.max(longest,r.km);}
+        RideSummary totals=new RideSummary(list);
         LinearLayout hero=card(true);
         text(hero,t("所选行程  ·  ","Selected  ·  ")+list.size()+t(" 次"," rides"),13,MINT,true);
-        text(hero,f("%.2f km",km),32,INK,true);
+        text(hero,f("%.2f km",totals.km),32,INK,true);
         LinearLayout r=row(hero);
-        stat(r,t("移动时间","Moving"),INK).setText(duration(ms));
-        stat(r,t("均速 km/h","Avg km/h"),MINT).setText(ms==0?"—":f("%.1f",km*3600000/ms));
-        stat(r,t("最远 km","Longest km"),INK).setText(f("%.2f",longest));
+        stat(r,t("移动时间","Moving"),INK).setText(duration(totals.ms));
+        stat(r,t("均速 km/h","Avg km/h"),MINT).setText(totals.ms==0?"—":f("%.1f",totals.speed));
+        stat(r,t("最远 km","Longest km"),INK).setText(f("%.2f",totals.longest));
+        if(totals.ms>0)text(hero,t("功率采样覆盖率 ","Power coverage ")+f("%.1f%%",totals.coverage)+"   ·   GO "+totals.manual+" / "+list.size(),13,MINT,false);
         gap(hero,9);text(hero,t("本机累计   ","All time   ")+b.prefs.getLong("count."+id,0)+t(" 次"," trips")+f("  ·  %.2f km",b.prefs.getLong("metres."+id,0)/1000.),12,MUTED,false);
         if(list.isEmpty()){note(t("此范围内没有已保存的行程。","No rides in this range."));return;}
         tabs(body,new String[]{t("最新优先","Newest"),t("里程最长","Longest"),t("均速最快","Fastest")},sort,i->{sort=i;records();});
@@ -243,7 +243,7 @@ final class RideReport {
             gap(c,6);
             LinearLayout track=row(c);track.setBackgroundColor(0xff233b52);
             View bar=new View(a);bar.setBackground(bg(MINT,BLUE,3));track.setWeightSum(1);
-            track.addView(bar,new LinearLayout.LayoutParams(0,dp(4),(float)(trip.km/longest)));
+            track.addView(bar,new LinearLayout.LayoutParams(0,dp(4),totals.longest>0?(float)(trip.km/totals.longest):0f));
             gap(c,9);
             String sub=Double.isFinite(trip.rate(sign))?f("%.1f Wh/km",trip.rate(sign)):trip.first>=0?trip.first+"% → "+trip.last+"%":t("无电量记录","No SOC");
             text(c,duration(trip.ms)+"     ·     "+sub,13,MUTED,false);

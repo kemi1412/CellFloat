@@ -18,6 +18,7 @@ import static cn.cellfloat.monitor.DisplayPolicy.clamp;
 public class Dashboard extends Activity {
     RidePanels panels;
     String pendingMap;
+    NavLab lab;
     SharedPreferences p;
     TripSource gps;
     Stage stage;
@@ -108,10 +109,16 @@ public class Dashboard extends Activity {
     }
     void defaultLayout(){
         stage.selected=-1;stage.petPointer=-1;stage.corner(false);
+        Runnable undo=draft.checkpoint();
         draft.reset(base(),stage.geometry(),p.getAll().keySet());
         layoutChanged();
-        say(draft.dirty()?t("已预览默认布局，点生效保存，返回放弃","Preview only. Apply to save or go back to discard."):
-            t("已是默认布局","Already using the default layout"));
+        if(!draft.dirty()){say(t("已是默认布局","Already using the default layout"));return;}
+        Runnable restore=()->{undo.run();layoutChanged();};
+        new AlertDialog.Builder(this).setTitle(t("还原默认布局","Reset layout"))
+            .setMessage(t("只更新当前布局草稿，点生效后才会保存。","This changes the draft only. Save with Apply."))
+            .setPositiveButton(t("保留预览","Keep preview"),null)
+            .setNegativeButton(t("撤销还原","Undo reset"),(d,i)->restore.run())
+            .setOnCancelListener(d->restore.run()).show();
     }
     String[] previewNames;
     final boolean lockPanel=this instanceof LockDisplay;
@@ -216,7 +223,7 @@ public class Dashboard extends Activity {
             LinearLayout buttons=new LinearLayout(this);
             HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
             strip.addView(buttons);shell.addView(strip);
-            tools(buttons,t("返回","Back"),v->finish());
+            tools(buttons,t("返回","Back"),v->leaveEditor());
             tools(buttons,t("座舱","Cockpit"),v->Cabin.choose(this));
             tools(buttons,t("图片主题","Photos"),v->PhotoShelf.open(this));
             tools(buttons,t("模板","Templates"),v->ThemeExchange.menu(this));
@@ -338,7 +345,15 @@ public class Dashboard extends Activity {
         immersive();visible=true;foreground=this;ui.removeCallbacks(tick);tick.run();if(permissionMode>=0)stage.post(this::afterPermission);}
     protected void onPause(){if(foreground==this)foreground=null;if(!isInMultiWindowMode()||editor||lockPanel)pauseReadings();super.onPause();}
     private void pauseReadings(){if(stage.fx!=null)stage.fx.audio.stop();visible=false;ui.removeCallbacks(tick);gps.stop();}
-    @Override protected void onStop(){if(visible)pauseReadings();super.onStop();}
+    @Override protected void onStart(){super.onStart();if(lab!=null)lab.resumeMap();}
+    @Override protected void onStop(){
+        if(lab!=null){
+            if(!isFinishing()&&lab.compact&&lab.engine!=null&&lab.engine.ready)lab.suspendMap();
+            else lab.close();
+        }
+        if(visible)pauseReadings();super.onStop();
+    }
+    @Override protected void onDestroy(){if(lab!=null)lab.close();super.onDestroy();}
     void layouts(){
         new AlertDialog.Builder(this).setTitle(t("信息组合 · 独立保存","Field sets · saved separately"))
         .setSingleChoiceItems(styles,style,(d,i)->{style=i;put(wide?"land":"portrait",i);Motion.swap(stage);d.dismiss();})
@@ -646,7 +661,21 @@ public class Dashboard extends Activity {
         super.onSaveInstanceState(bundle);
     }
     int permissionMode=-1,startingMode=-1;
+    private boolean leaving;
+    void leaveEditor(){
+        if(leaving||isFinishing())return;
+        if(!editor||!draft.dirty()){finish();return;}
+        leaving=true;
+        new AlertDialog.Builder(this).setTitle(t("布局尚未生效","Pending layout"))
+            .setMessage(t("保存本次位置和大小调整？已即时生效的主题设置不受影响。","Save pending positions and sizes? Applied theme settings stay unchanged."))
+            .setPositiveButton(t("生效并退出","Apply & exit"),(d,i)->{applyLayout();finish();})
+            .setNegativeButton(t("继续编辑","Keep editing"),null)
+            .setNeutralButton(t("放弃布局","Discard layout"),(d,i)->finish())
+            .setOnDismissListener(d->leaving=false).show();
+    }
     @Override public void onBackPressed(){
+        if(editor){leaveEditor();return;}
+        if(lab!=null&&!lab.folded){if(lab.compact)lab.fold();else lab.close();return;}
         if(panels==null||!panels.back())super.onBackPressed();
     }
     void openMap(String pkg){
@@ -888,7 +917,10 @@ public class Dashboard extends Activity {
             boolean full=owner!=null&&!editor;
             if(!full){c.translate(left,top);c.clipRect(0,0,w,h);}
             frost.wash=fx!=null&&fx.lit;
+            c.save();
+            if(full&&owner.lab!=null)owner.lab.cut(c);
             frost.begin(c,full?getWidth():ww,full?getHeight():hh,theme,art,cockpit!=0&&p.getInt("photoTheme",-1)!=theme&&!p.getBoolean("skyCustom",false)?100:moon?p.getInt("skyOpacity",100):p.getInt("opacity",65));
+            c.restore();
             frost.insetX=full?left:0;frost.insetY=full?top:0;
             if(full){c.translate(left,top);c.clipRect(0,0,w,h);}
             face.c=c;face.cockpitFont=cockpit!=0;sky.portrait=h>w;
@@ -904,15 +936,35 @@ public class Dashboard extends Activity {
             boolean studioWeather=owner!=null&&owner.studio;
             int skyCode=studioWeather?0:Weather.ready(p)?p.getInt("code",-1):-1;
             boolean sunnyHours=studioWeather||p.getInt("daylight",1)==1;
-            java.util.List<Cluster.Cell> layout=flow.arrange(mask,edge,gap);
+            boolean fusion=owner!=null&&owner.lab!=null&&owner.lab.active();
+            java.util.List<Cluster.Cell> layout;
+            if(fusion){
+                edge=0;gap=spacing*.35f;
+                layout=flow.navigation(owner.lab.geometry(ww,hh),mask);
+                owner.lab.tint(accent());
+            }else layout=flow.arrange(mask,edge,gap);
             if(cockpit!=0&&hadMusic!=!flow.song.isEmpty()){
                 hadMusic=!flow.song.isEmpty();
                 if(visible&&!editor&&Motion.enabled()){
                     resizedAt=frameTime;reveal=.955f;postInvalidateOnAnimation();
                 }
             }
-            if(cockpit!=0)cabin.panel(c,flow.cabin,accent(),edge,gap,w-2*edge,h-2*edge);
-            for(Cluster.Cell cell:layout){
+            if(!fusion&&cockpit!=0)cabin.panel(c,flow.cabin,accent(),edge,gap,w-2*edge,h-2*edge);
+            int group=fusion?p.getInt("navGroup",1):1,until=0;
+            for(int index=0;index<layout.size();index++){
+                Cluster.Cell cell=layout.get(index);
+                if(group>1&&index>=until&&cell.id!=8){
+                    until=NavFusion.groupEnd(layout,index,group>=5?15:group);
+                    Cluster.Cell last=layout.get(until-1);
+                    RectF shared=new RectF(cell.x*w+gap,cell.y*h+gap,(last.x+last.w)*w-gap,(cell.y+cell.h)*h-gap);
+                    float curve=Math.min(spacing*1.45f,shared.height()*.2f);
+                    frost.panel(c,shared,curve,p,cell.id);
+                    Paint line=new Paint();line.setColor((accent()&0xffffff)|0x44000000);line.setStrokeWidth(Math.max(1,spacing*.055f));
+                    for(int j=index+1;j<until;j++){
+                        float divider=layout.get(j).x*w;
+                        c.drawLine(divider,shared.top+shared.height()*.22f,divider,shared.bottom-shared.height()*.22f,line);
+                    }
+                }
                 int id=cell.id;
                 float x=edge+(cell.x+cell.w/2)*(w-2*edge),y=edge+(cell.y+cell.h/2)*(h-2*edge);
                 float cw=Math.max(1,cell.w*(w-2*edge)-2*gap),ch=Math.max(1,cell.h*(h-2*edge)-2*gap);
@@ -944,8 +996,10 @@ public class Dashboard extends Activity {
                 c.clipRect(r);if(alpha!=255)c.saveLayerAlpha(r,alpha);
                 float radius=Math.min(Math.min(r.width(),r.height())*.19f,Math.min(w,h)*(theme==1||theme==5?.014f:.048f));
                 if(moon&&h>w)radius=Math.min(radius,w*.032f);
-                if(cockpit==0||p.contains("card."+id+".color")||p.contains("card."+id+".end")||p.contains("card."+id+".glass"))frost.panel(c,r,radius,p,id);
-                if(effects)look.outline(c,r,radius,id);
+                if(index>=until){
+                    if(cockpit==0||p.contains("card."+id+".color")||p.contains("card."+id+".end")||p.contains("card."+id+".glass"))frost.panel(c,r,radius,p,id);
+                    if(effects)look.outline(c,r,radius,id);
+                }
                 if(Frost.option(p,id,"title",1)==0)title="";
                 if(Frost.option(p,id,"unit",1)==0)unit="";
                 frost.content(c,r,p,id);
@@ -976,9 +1030,13 @@ public class Dashboard extends Activity {
                 if(cockpit!=0)size=Math.min(w,h)*.137f;
                 float px=cockpit==0?w*.91f:w-size*.74f,py=cockpit==0?(openSky?size*.68f:h*.87f):h-size*.77f;
                 RectF r=boxes[PET]=petPointer>=0?petRect:bounds(PET,px,py,size,size);
+                if(fusion){
+                    float side=Math.min(Math.min(w,h)*.115f,h*.068f);
+                    r.set(w-side-spacing,h-side-spacing,w-spacing,h-spacing);
+                }
                 c.save();
                 boolean petLive=owner!=null&&!editor&&!lockPanel&&visible&&Motion.enabled();
-                if(petLive&&petPointer<0){
+                if(!fusion&&petLive&&petPointer<0){
                     long petNow=SystemClock.uptimeMillis();
                     boolean roam=!cornerVisible&&flow.song.isEmpty()&&p.getBoolean("palRoam",false);
                     float anchorX=r.left,anchorY=r.top;
@@ -1182,7 +1240,8 @@ public class Dashboard extends Activity {
             invalidate();return true;
         }
         public boolean onTouchEvent(MotionEvent ev){
-            if(flow.action==0&&petTouch(ev))return true;
+            if(ev.getActionMasked()==MotionEvent.ACTION_DOWN&&owner!=null&&owner.lab!=null&&owner.lab.covers(ev.getX(),ev.getY()))return false;
+            if(!flow.fused()&&flow.action==0&&petTouch(ev))return true;
             if(!lockPanel&&flow.touch(ev))return true;
             if(!editor){
                 if(!lockPanel&&ev.getActionMasked()==MotionEvent.ACTION_DOWN){

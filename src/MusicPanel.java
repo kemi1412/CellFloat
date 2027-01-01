@@ -51,7 +51,7 @@ final class MusicPanel extends FrameLayout {
         settings.setContentDescription(t("播放器设置","Player settings"));
         settings.setOnClickListener(v->new MusicStyle(this));
         Motion.press(settings);
-        head.addView(settings,dp(44),dp(44));
+        head.addView(settings,dp(48),dp(48));
         content.addView(head,-1,-2);
         line=new LyricView(a,owner);
         line.setOnClickListener(v->lyricsMenu());
@@ -59,7 +59,8 @@ final class MusicPanel extends FrameLayout {
         seek=new SeekBar(a);
         android.content.res.ColorStateList tint=android.content.res.ColorStateList.valueOf(panels.accent);
         seek.setProgressTintList(tint);seek.setThumbTintList(tint);
-        content.addView(seek,-1,dp(24));
+        seek.setContentDescription(t("播放进度","Playback position"));
+        content.addView(seek,-1,dp(48));
         time=panels.label("",11,panels.ink);time.setTypeface(Typeface.MONOSPACE);content.addView(time,-1,dp(15));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar b){seeking=true;}
@@ -68,13 +69,13 @@ final class MusicPanel extends FrameLayout {
                 MusicService s=MusicService.current;if(s!=null)s.seek(b.getProgress());seeking=false;
             }
         });
-        LinearLayout controls=new LinearLayout(a);controls.setGravity(Gravity.CENTER);content.addView(controls,-1,dp(42));
+        LinearLayout controls=new LinearLayout(a);controls.setGravity(Gravity.CENTER);content.addView(controls,-1,dp(48));
         button(controls,"◀Ⅰ",t("上一首","Previous"),()->send(MusicService.PREV));
         play=button(controls,"▶",t("播放或暂停","Play or pause"),()->send(MusicService.TOGGLE));
         GradientDrawable disc=panels.surface(panels.accent,16);
         play.setBackground(new android.graphics.drawable.InsetDrawable(disc,dp(9),dp(5),dp(9),dp(5)));play.setTextColor(a.theme==2?Color.WHITE:0xff141926);
         button(controls,"Ⅰ▶",t("下一首","Next"),()->send(MusicService.NEXT));
-        LinearLayout tools=new LinearLayout(a);tools.setPadding(0,0,dp(28),0);content.addView(tools,-1,dp(36));
+        LinearLayout tools=new LinearLayout(a);tools.setPadding(0,0,dp(24),0);content.addView(tools,-1,dp(48));
         button(tools,t("选歌","Music"),"",()->MusicLibrary.choose(a));
         queue=button(tools,t("‹ 歌单","‹ List"),"",this::list);
         button(tools,t("歌词","Lyrics"),"",this::lyricsMenu);
@@ -87,7 +88,7 @@ final class MusicPanel extends FrameLayout {
         drawer=new LinearLayout(a);drawer.setOrientation(LinearLayout.VERTICAL);
         drawer.setBackgroundColor(panels.base);drawer.setVisibility(GONE);
         addView(drawer,-1,-1);
-        LinearLayout bar=new LinearLayout(a);drawer.addView(bar,-1,dp(38));
+        LinearLayout bar=new LinearLayout(a);drawer.addView(bar,-1,dp(48));
         button(bar,t("返回 ›","Back ›"),"",()->slide(false));
         button(bar,t("管理","Edit"),"",()->new LocalLists(host).show());
         button(bar,t("音乐库","Library"),"",()->{slide(false);MusicLibrary.choose(host);});
@@ -103,6 +104,7 @@ final class MusicPanel extends FrameLayout {
     TextView button(LinearLayout row,String title,String hint,Runnable job){
         TextView b=panels.label(title,hint.isEmpty()?12:14,panels.ink);
         if(!hint.isEmpty())b.setContentDescription(hint);
+        else {b.setMaxLines(2);b.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);}
         b.setOnClickListener(v->job.run());Motion.press(b);
         LinearLayout.LayoutParams lp=hint.isEmpty()?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(dp(50),-1);row.addView(b,lp);return b;
     }
@@ -249,9 +251,12 @@ final class MusicPanel extends FrameLayout {
         return true;
     }
     static String clock(int ms){return String.format(Locale.ROOT,"%02d:%02d",ms/60000,ms/1000%60);}
+    int lastSecond=-1,totalSecond=-1;
     void stamp(int ms,int max){
-        String stamp=clock(ms)+"   /   "+clock(max);
-        if(!stamp.contentEquals(time.getText()))time.setText(stamp);
+        if(lastSecond!=ms/1000||totalSecond!=max/1000){
+            lastSecond=ms/1000;totalSecond=max/1000;
+            time.setText(clock(ms)+"   /   "+clock(max));
+        }
         line.bind(lyrics,ms);
     }
     void update(){
@@ -271,7 +276,7 @@ final class MusicPanel extends FrameLayout {
         if(!raw.equals(bound)){bound=raw;lyrics=raw.isEmpty()?null:new Lyrics(raw);}
         String title=s==null?prefs.getString("name"+index,t("选择本地音乐","Choose music")):s.title;
         if(!title.contentEquals(song.getText()))song.setText(title);
-        String sub=s!=null&&!s.artist.isEmpty()?s.artist:count==0?"MP3 · AAC · FLAC · WAV":(index+1)+" / "+count;
+        String sub=s!=null&&!s.artist.isEmpty()?s.artist:count==0?t("点选歌导入","Choose audio"):(index+1)+" / "+count;
         if(!sub.contentEquals(artist.getText()))artist.setText(sub);
         Bitmap art=s==null?null:s.cover;
         if(artwork!=art){artwork=art;if(art==null)cover.setImageResource(R.drawable.moon_hills);else cover.setImageBitmap(art);}
@@ -284,8 +289,16 @@ final class MusicPanel extends FrameLayout {
         }
     }
     final Runnable pulse=new Runnable(){public void run(){
-        if(isShown()){update();postDelayed(this,180);}
+        if(isShown()&&getWindowVisibility()==VISIBLE){
+            update();MusicService current=MusicService.current;
+            removeCallbacks(this);
+            postDelayed(this,seeking||current!=null&&current.playing?180:650);
+        }
     }};
+    @Override protected void onWindowVisibilityChanged(int visibility){
+        super.onWindowVisibilityChanged(visibility);
+        if(pulse!=null){removeCallbacks(pulse);if(visibility==VISIBLE&&isShown())post(pulse);}
+    }
     protected void onVisibilityChanged(View changed,int visibility){
         super.onVisibilityChanged(changed,visibility);
         if(pulse!=null){removeCallbacks(pulse);if(isShown())post(pulse);}

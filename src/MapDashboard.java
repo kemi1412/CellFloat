@@ -34,6 +34,7 @@ final class MapDashboard extends FrameLayout {
         prefs=c.getSharedPreferences("ui",0);wm=c.getSystemService(WindowManager.class);
         unit=getResources().getDisplayMetrics().density;
         window=bar.params(1);
+        pass=prefs.getBoolean("mapStartPass",false);
         float cap=Build.VERSION.SDK_INT>=31?c.getSystemService(InputManager.class).getMaximumObscuringOpacityForTouch():.8f;
         window.alpha=MapLayout.opacity(prefs.getInt("mapOpacity",70),cap);
 
@@ -75,6 +76,7 @@ final class MapDashboard extends FrameLayout {
         setClipToOutline(true);
         grip=new Handle(c,bar,false);corner=new Handle(c,bar,true);
     }
+    boolean unavailable(){return closed;}
     private boolean touching,pass;
     private long lastTouch=-1000;
     private int savedWidth,ratio;

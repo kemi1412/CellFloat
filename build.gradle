@@ -1,0 +1,59 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.5.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'
+    }
+}
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+// The repository also carries the optional animation library. Ship only the
+// poster, index and notices used by the app, as in the standalone build.
+def runtimeAssets = layout.buildDirectory.dir('cellfloat-assets')
+def prepareCellFloatAssets = tasks.register('prepareCellFloatAssets', Sync) {
+    from('assets') { include 'whale/51.webp', 'whale/list.txt', 'whale/LICENSE.txt', 'notices/**', 'wechat-donation.webp' }
+    into(runtimeAssets)
+}
+tasks.named('preBuild').configure { dependsOn prepareCellFloatAssets }
+android {
+    namespace 'cn.cellfloat.monitor'
+    compileSdk 34
+    defaultConfig {
+        applicationId project.hasProperty('navlab') ? 'cn.cellfloat.monitor.navlab' : 'cn.cellfloat.monitor'
+        minSdk 26
+        targetSdk 34
+        versionCode 113
+        versionName '0.8.3'
+    }
+    sourceSets.main {
+        manifest.srcFile 'compose/AndroidManifest.xml'
+        java.srcDirs=['src','vendor/opal','compose/ui']
+        res.srcDirs=['res']
+        assets.srcDirs=[runtimeAssets.get().asFile]
+    }
+    sourceSets.test.java.srcDirs=['checks/android']
+    testOptions.unitTests {
+        includeAndroidResources = true
+        all {
+            maxHeapSize = '900m'
+            forkEvery = 1
+            maxParallelForks = 1
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            systemProperty 'cell.shots', file('build/ui-shots').absolutePath
+        }
+    }
+    buildFeatures { compose true; buildConfig false }
+    composeOptions { kotlinCompilerExtensionVersion '1.5.14' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    kotlinOptions { jvmTarget='1.8' }
+    buildTypes.release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'compose/keep.pro' }
+    lint { checkReleaseBuilds false }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    implementation fileTree(dir:'vendor/shizuku',include:['*.jar'])
+    implementation 'androidx.activity:activity-compose:1.9.0'
+    implementation 'androidx.compose.foundation:foundation:1.6.8'
+    implementation 'androidx.compose.material:material:1.6.8'
+}

@@ -107,10 +107,20 @@ final class Appearance {
             e.apply();main.preview();dialog.dismiss();
         });
     }
+    void pickOrbit(int index){
+        imageTarget=11+index;
+        try{main.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),PICK);}
+        catch(RuntimeException unavailable){imageTarget=-1;main.say(t("没有可用的图片选择器","No image picker"));}
+    }
+    void clearOrbit(int index){
+        String k="image"+(11+index);String old=main.prefs.getString(k,"");
+        main.prefs.edit().remove(k).remove("usePhoto"+(11+index)).apply();removeOwned(main,old);main.preview();
+    }
     boolean result(int request,int result,Intent data){
         if(request!=PICK)return false;
         int metric=imageTarget;imageTarget=-1;
-        if(result!=Activity.RESULT_OK||data==null||data.getData()==null||(metric<0&&metric!=GLOBAL)||metric>=11)return true;
+        if(result!=Activity.RESULT_OK||data==null||data.getData()==null||(metric<0&&metric!=GLOBAL)||metric>=15)return true;
+        String group=main.groupPrefix();
         Uri uri=data.getData();main.say(Lang.t("正在导入图片…","Importing…"));
         Context app=main.getApplicationContext();
         new Thread(()->{
@@ -132,10 +142,12 @@ final class Appearance {
                 if(bitmap!=cropped)bitmap.recycle();if(cropped!=decoded)cropped.recycle();decoded.recycle();
                 String image=key("image",metric);
                 String old=main.prefs.getString(image,"");
-                main.prefs.edit().putString(image,imported.getAbsolutePath()).putBoolean(key("usePhoto",metric),true)
-                    .putBoolean(key("fill",metric),true).apply();
+                SharedPreferences.Editor edit=main.prefs.edit().putString(image,imported.getAbsolutePath()).putBoolean(key("usePhoto",metric),true)
+                    .putBoolean(key("fill",metric),true);
+                if(metric>=11)edit.putInt(group+"orbitArt"+(metric-11),OrbitArt.PHOTO);
+                edit.apply();
                 removeOwned(app,old);
-                main.h.post(()->{if(!main.isDestroyed()){main.preview();main.say(metric==GLOBAL?t("已更新默认背景","Default image updated"):Lang.t("已应用到","Applied to ")+Protocol.labels[metric]+Lang.t("悬浮球"," bubble"));}});
+                main.h.post(()->{if(!main.isDestroyed()){main.preview();main.say(metric>=11?t("装饰球图片已更新","Orb image updated"):metric==GLOBAL?t("已更新默认背景","Default image updated"):Lang.t("已应用到","Applied to ")+Protocol.labels[metric]+Lang.t("悬浮球"," bubble"));}});
             }catch(Exception|OutOfMemoryError e){if(imported!=null)imported.delete();main.h.post(()->{if(!main.isDestroyed())main.say(Lang.t("图片导入失败，请换一张普通图片","Import failed. Try another image."));});}
         },"bubble-image-import").start();return true;
     }

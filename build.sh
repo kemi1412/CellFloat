@@ -22,7 +22,11 @@ if [[ "${STUDIO:-0}" == 1 ]]; then
   extra=(--rename-manifest-package cn.cellfloat.studio)
   suffix="-studio"
 elif [[ "${SIDE_BY_SIDE:-0}" == 1 ]]; then
-  if [[ "${PREVIEW_SLOT:-1}" == 4 ]]; then
+  manifest="$out/AndroidManifest.xml"
+  cp AndroidManifest.xml "$manifest"
+  if [[ "${PREVIEW_SLOT:-1}" == nav ]]; then
+    extra=(--rename-manifest-package cn.cellfloat.monitor.navlab)
+  elif [[ "${PREVIEW_SLOT:-1}" == 4 ]]; then
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview4)
   elif [[ "${PREVIEW_SLOT:-1}" == 3 ]]; then
     extra=(--rename-manifest-package cn.cellfloat.monitor.preview3)
@@ -33,21 +37,29 @@ elif [[ "${SIDE_BY_SIDE:-0}" == 1 ]]; then
   fi
   suffix="-test"
 fi
+if [[ -n "$suffix" && "$suffix" == "-test" ]]; then
+  sed -i "s/cn.cellfloat.monitor.shizuku/${extra[1]}.shizuku/" "$manifest"
+fi
 mkdir -p "$out/assets/whale"
+cp -r assets/notices "$out/assets/"
 cp assets/wechat-donation.webp "$out/assets/"
 cp assets/whale/{LICENSE.txt,list.txt,51.webp} "$out/assets/whale/"
 aapt2 link -A "$out/assets" -o "$out/resources.apk" -I "$android" --manifest "$manifest" "${extra[@]}" --java "$out/gen" "$out/res.zip"
+shizu=$(printf ":%s" vendor/shizuku/*.jar)
 if command -v javac >/dev/null; then compiler=(javac --release 8); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options); fi
-"${compiler[@]}" -encoding UTF-8 -classpath "$android" -d "$out/classes" src/*.java "$out/gen/cn/cellfloat/monitor/R.java"
+source kotlin-env.sh
+core_kotlin "$out/classes"
+"${compiler[@]}" -encoding UTF-8 -classpath "$out/classes:$stdlib:$android$shizu" -d "$out/classes" src/*.java lite/*.java vendor/opal/*.java "$out/gen/cn/cellfloat/monitor/R.java"
 if command -v jar >/dev/null; then jar cf "$out/app.jar" -C "$out/classes" .; else
   java -m jdk.jartool/sun.tools.jar.Main cf "$out/app.jar" -C "$out/classes" .
 fi
-java -Xmx512m -cp "$tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android" --output "$out/dex" "$out/app.jar"
+java -Xmx768m -cp "$tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android" --output "$out/dex" "$out/app.jar" "$stdlib" vendor/shizuku/*.jar
 python3 - "$out" <<'PY'
 from pathlib import Path
 import sys,zipfile
 p=Path(sys.argv[1])
-with zipfile.ZipFile(p/'resources.apk','a') as z:z.write(p/'dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
+with zipfile.ZipFile(p/'resources.apk','a') as z:
+ for dex in sorted((p/'dex').glob('classes*.dex')):z.write(dex,dex.name,compress_type=zipfile.ZIP_DEFLATED)
 PY
 zipalign -f 4 "$out/resources.apk" "$out/aligned.apk"
 if [[ ! -f "$keydir/app.p12" ]];then

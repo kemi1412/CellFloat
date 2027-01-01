@@ -124,8 +124,10 @@ final class Weather {
     private static void choose(Activity a,String name,long lat,long lon){
         cancel(a);serial++;pending="";retry=0;
         SharedPreferences p=prefs(a);
-        SharedPreferences.Editor e=p.edit().remove("at").remove("temp").remove("humid").remove("code").remove("place")
-            .remove("lat10").remove("lon10").putString("city",name);
+        boolean same=!name.isEmpty()&&name.equals(p.getString("city",""))&&(!POINT.equals(name)||
+            lat==p.getInt("lat10",Integer.MIN_VALUE)&&lon==p.getInt("lon10",Integer.MIN_VALUE));
+        SharedPreferences.Editor e=p.edit().remove("lat10").remove("lon10").putString("city",name);
+        if(!same)e.remove("at").remove("temp").remove("humid").remove("code").remove("place").remove("hours").remove("daylight");
         if(POINT.equals(name))e.putInt("lat10",(int)lat).putInt("lon10",(int)lon);
         if(!name.isEmpty()){
             for(String dir:new String[]{"wide.","tall."}){
@@ -182,7 +184,12 @@ final class Weather {
                 });
             }catch(Exception e){main.post(()->{
                 if(ticket!=serial)return;
-                pending="";p.edit().remove("at").remove("code").remove("temp").remove("humid").apply();
+                pending="";
+                if(ready(p)){
+                    if(explicit)tip(app,t("刷新失败，暂用上次有效天气","Refresh failed. Showing last valid weather."));
+                    return;
+                }
+                p.edit().remove("at").remove("code").remove("temp").remove("humid").remove("hours").remove("daylight").apply();
                 if(explicit)tip(app,t("暂时无法获取天气，请检查城市或网络","Weather unavailable. Check city or network."));
             });}
         },"dashboard-weather").start();

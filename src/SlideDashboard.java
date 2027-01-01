@@ -88,6 +88,7 @@ public final class SlideDashboard extends Dashboard {
         return true;
     }
     @Override public void onBackPressed(){
+        if(lab!=null){super.onBackPressed();return;}
         if(panels==null||!panels.back())closeDashboard();
     }
     private void closeDashboard(){

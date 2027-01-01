@@ -1,5 +1,15 @@
 # 更新日志
 
+## [0.8.3 · S168](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s168) · Android (113) + DIY 0.26
+
+Compared with [S118](https://github.com/kemi1412/CellFloat/compare/v0.8.3-s118...v0.8.3-s168): new dashboard gallery, customizable round overlays, Compose home and dock, trip recovery, and optional Shizuku navigation experiments. [Upgrade guide](docs/English.md).
+
+- **仪表**：合并表盘与风景主题的浏览方式，顶部提供当前主题预览和全屏入口。读数按方向配置，缺数设置可折叠。选择内置主题时退出座舱覆盖。
+- **浮窗**：增加星轨模式、八种排布、可选装饰球与照片；新增十款主题和十种轮廓，默认圆形，可仅重设形状。
+- **体验**：Compose 主界面、月夜背景和可滑动底栏，另提供经典轻量版。改进行程异常恢复与地图手势处理。
+- **权限**：实验导航窗口增加可选 Shizuku 支持，普通地图浮窗沿用原有路径。地图应用与设备差异可能影响路线接续。
+- **升级**：正式包沿用 S118 签名，版本代码 63 → 113。NavLab 独立安装。DIY 0.26 和此前发布的 DIY 0.19 签名不同，先导出作品。详见[发布说明](docs/releases/S168.md)。
+
 ## [0.8.3 · S118](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · Android APK + DIY 0.19
 
 The main APK adds a map overlay, trip comparisons, theme tools and optional per-device JBD password storage. It installs separately from Test 3 and Test 4.

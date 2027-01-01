@@ -1,29 +1,20 @@
-![BMS Float](images/bms-float.svg)
+# BMS Float for Android · S168
 
-# BMS Float for Android
+[Download the main APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-0.8.3-S168.apk) · [Release notes and checksums](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s168) · [Build instructions](development/BUILD.md) · [中文](../README.zh-CN.md)
 
-[简体中文](../README.md) · [Releases](https://github.com/kemi1412/CellFloat/releases) · [MIT](../LICENSE)
+Android 8.0+ · 0.8.3 (113). Use GPS without a BMS, or connect a supported Bluetooth LE board for voltage, current, battery level and cell imbalance.
 
-Keep battery readings visible over a navigation app or switch to a full-screen dashboard. BMS Float uses Bluetooth LE for battery data and GPS for speed and trip distance. It runs on Android 8.0 or later.
+## Which APK?
 
-## Choose a build
+- **New users and S118 main-app users:** choose the main APK. It keeps the previous package and signing certificate. Do not uninstall first. Lite has a classic interface and replaces the main APK rather than installing alongside it.
+- **NavLab:** only choose a NavLab APK to keep using that independent installation. Its settings are separate. Test 3 and Test 4 also have their own application IDs.
+- **DIY 0.26:** optional editor. Its signing key differs from the previous public DIY 0.19. It cannot update that installation directly. Keep your old installation until you have exported and checked your work.
 
-- **[Download BMS Float 0.8.3 · S118](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk)** (version code 63). The main app installs separately from Test 3 and Test 4.
-- [DIY editor, sources and checksums](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118) · [Build from source](development/BUILD.md)
+## Start a ride
 
-## First ride
+1. Park first. Disconnect the vendor app or other versions of BMS Float. Choose the correct board protocol, grant Bluetooth access and scan in Devices. Verify readings against the vendor app. JK, ANT, JBD and DALY A5 support varies by model and firmware.
+2. Grant precise location for GPS and display-over-other-apps permission for floating readings. Ordinary overlays do not require Shizuku. Interactive map windows are experimental and depend on additional permission, Android version and the map app.
+3. In Dashboard, browse Dials or Scenery. Selecting a card applies it to both orientations and leaves any cockpit override. Preview orientation changes the editor, not live rotation. The large preview uses sample data.
+4. In Overlay, choose separate tiles for the Orbit editor. Customize up to four decorative orbs. Numbered photo slots are shared between groups on the device. To revert to circles, use **All circles** under tile shape.
 
-Disconnect the vendor app, select the correct board protocol and scan for your device. Grant overlay permission for floating cards and precise location for GPS. You can use GPS without a battery connection.
-
-Support varies by model and firmware for JK, ANT, JBD and DALY A5 boards. Check readings against the vendor app. JBD authentication has offline test coverage but still needs verification on target hardware.
-
-## Build locally
-
-Use Bash, JDK 17, Python 3 and Android SDK 34. Put `aapt`, `aapt2`, `zipalign` and `apksigner` on your PATH. Place the platform JAR and R8 in `../.speedtools` as `android34.jar` and `r8.jar`.
-
-```bash
-bash tests/run.sh
-bash build.sh
-```
-
-The script prints the output directory. Keep the signing material in `../.cellfloat-signing` private. In-place upgrades require the same package name and signing key.
+[UI screenshots](../README.md) · [Verification and limits](testing/S168.md) · [Report an issue](https://github.com/kemi1412/CellFloat/issues)

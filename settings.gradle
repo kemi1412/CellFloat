@@ -1,0 +1,13 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositories {
+        google(); mavenCentral()
+        if (providers.gradleProperty('useTestMirror').isPresent()) {
+            maven {
+                url='https://maven.aliyun.com/repository/google'
+                content { includeGroupByRegex 'androidx[.]test(.*)' }
+            }
+        }
+    }
+}
+rootProject.name='CellFloat'

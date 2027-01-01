@@ -11,7 +11,7 @@ final class SkyFace {
     static final int WHITE=0xfff8fdff, ICE=0xffc4eeff, GOLD=0xffffd24c;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     static final int[] art={R.drawable.moon_hills,R.drawable.coast,R.drawable.aurora,R.drawable.mist,R.drawable.sakura,R.drawable.dunes,R.drawable.metro};
-    static final int[] accents={GOLD,0xffffd493,0xff83ffdf,0xffaaffcf,0xffffc3df,0xffffd18f,0xff85edff};
+    static final int[] accents={ICE,0xffffd493,0xff83ffdf,0xffaaffcf,0xffffc3df,0xffffd18f,0xff85edff};
     static final int[] shades={0xff062751,0xff492437,0xff123056,0xff123e3b,0xff532e50,0xff402343,0xff201d50};
     static String[] names(){
         return Lang.en?new String[]{"Luna · Blue Skies","Sunset Coast","Polar Lights","Jade Peaks","Cherry Lake","Starlit Dunes","Neon Rain"}:

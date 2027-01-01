@@ -8,6 +8,17 @@ public class TraceTest {
         check(d.count==3&&d.at[0]==2000&&d.join(1,12000)&&!d.join(2,12000));
         check(Float.isNaN(d.v[2][1])&&d.v[3][1]==-160.4f);
         check(d.nearest(7300)==1&&d.nearest(30000)==2);
+        java.util.Random random=new java.util.Random(150);
+        TraceData series=new TraceData(500,1);
+        for(int i=0;i<500;i++)series.at[i]=(i==0?1:series.at[i-1])+random.nextInt(4)*2;
+        for(int n=1;n<=500;n+=5){
+            series.count=n;
+            for(int k=0;k<200;k++){
+                long instant=random.nextInt(1700)-50;int closest=0;
+                for(int j=1;j<n;j++)if(Math.abs(series.at[j]-instant)<Math.abs(series.at[closest]-instant))closest=j;
+                check(series.nearest(instant)==closest);
+            }
+        }
         check(TraceData.read(log,7000,7000).count==1&&TraceData.read("",0,2).nearest(1)==-1);
         RideMeter r=new RideMeter();r.ms=60000;r.km=1;r.start=1;
         String raw=r.encode()+";bad;";r.start=2;r.ms=180000;r.km=2;raw+=r.encode();

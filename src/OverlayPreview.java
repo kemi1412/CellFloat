@@ -28,7 +28,7 @@ final class OverlayPreview extends View {
         int bg=pref.getInt("bg",0),alpha=TileBackdrop.opacity(pref,-1);
         BitmapShader photo=TileBackdrop.photo(owner,pref,-1,w,h);
         FloatSkin.panel(c,p,n,new RectF(1,1,w-1,h-1),radius,fill,rim,bg,photo,null,alpha,TileBackdrop.glass(pref,-1));
-        int color=pref.getInt("fg",fill&&photo==null&&alpha>=50&&(bg==0?n==1:FloatSkin.light(bg))?FloatSkin.base(1):Color.WHITE);
+        int color=pref.getInt("fg",fill&&photo==null&&alpha>=50&&(bg==0?FloatSkin.pale(n):FloatSkin.light(bg))?FloatSkin.base(1):Color.WHITE);
         if(bg!=0||photo!=null||alpha<50)ink=color;
         if(!fill||alpha<70||photo!=null)p.setShadowLayer(3,0,1,0xff000000);
         for(int i=0;i<ids.length;i++){

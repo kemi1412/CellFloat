@@ -17,7 +17,8 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-public final class Main extends Activity {
+public final class Main extends HomeActivity {
+    boolean modernHome;
     static int BG=0xffeff4f3,INK=0xff142d32,TEAL=0xff007661,MUTED=0xff58706f,MINT=0xff8affd2,WHITE=Color.WHITE;
     final Handler h=new Handler(Looper.getMainLooper());
     final TextView[] values=new TextView[11];
@@ -35,12 +36,14 @@ public final class Main extends Activity {
     void syncFormats(){
         if(overlaySample==null)return;
         int mode=OverlayPreview.mode(prefs,groupPrefix());
-        for(int i=0;i<3;i++){paint(formats[i],i==mode);formats[i].setSelected(i==mode);}
+        if(modernHome)overlayFormat(mode,groupName(prefs.getInt("activeGroup",0)));
+        else for(int i=0;i<3;i++){paint(formats[i],i==mode);formats[i].setSelected(i==mode);}
         ViewGroup.LayoutParams params=overlaySample.getLayoutParams();
-        int height=dp(mode==OverlayPreview.TILES?224:111);
+        int height=dp(mode==OverlayPreview.TILES?260:111);
         if(params!=null&&params.height!=height){params.height=height;overlaySample.requestLayout();}
         overlaySample.invalidate();
         if(templateGrid!=null){
+            if(orbitButton!=null)orbitButton.setVisibility(mode==OverlayPreview.TILES?View.VISIBLE:View.GONE);
             templateGrid.setVisibility(mode==OverlayPreview.TILES?View.VISIBLE:View.GONE);
             int active=BubbleGrid.index(PlacementPreview.layout(prefs,groupPrefix()+axis()));
             for(int j=0;j<templates.length;j++){
@@ -91,14 +94,14 @@ public final class Main extends Activity {
     boolean resumed;
     void syncOverlay(){
         boolean on=Modes.allowed(this);
-        homeSwitch.setChecked(on);floating.setChecked(on);
+        if(!modernHome)homeSwitch.setChecked(on);floating.setChecked(on);
         Intent service=new Intent(this,Overlay.class);
         if(!on){
             if(Overlay.active==null||Overlay.active.waitingUntil==0)stopService(service);
             return;
         }
         try{startForegroundService(service);}catch(RuntimeException e){
-            prefs.edit().putBoolean("float",false).apply();homeSwitch.setChecked(false);floating.setChecked(false);
+            prefs.edit().putBoolean("float",false).apply();if(!modernHome)homeSwitch.setChecked(false);floating.setChecked(false);
             say(t("无法启动浮窗服务","Overlay unavailable"));
         }
     }
@@ -130,7 +133,7 @@ public final class Main extends Activity {
     Switch toggle(String label){Switch s=new Switch(this);s.setText(label);s.setTextSize(16);s.setTextColor(INK);s.setMinHeight(dp(48));s.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{TEAL,dark?0xff8896a7:0xffa3aebe}));s.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{dark?0xff226862:0xff93d2d7,0x668a96ad}));return s;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);prefs=getSharedPreferences("ui",0);mode=Math.max(0,Math.min(4,prefs.getInt("mode",0)));
-        Lang.init(prefs);LAYOUTS=Lang.en?new String[]{"Filled circle","Fan","Semicircle","Open ring","Multi-ring","Horizontal","Vertical","Free"}:new String[]{"圆形密排","扇形","半圆","空心环形","多环形","横向","竖向","自由布局"};
+        Lang.init(prefs);LAYOUTS=Lang.en?new String[]{"Core","Fan","Arc","Ring","Wings","Rows","Columns","Free"}:new String[]{"星核","扇面","弧桥","空心环","双翼","横列","纵列","自由"};
         dark=prefs.getBoolean("dark",true);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         BG=dark?0xff070d17:0xffeff4fa;INK=dark?0xffeef8fc:0xff142d32;
@@ -147,17 +150,22 @@ public final class Main extends Activity {
             seekingOverlay=state.getBoolean("seeking");returnForGps=state.getBoolean("gpsSettings");pendingLast=state.getBoolean("last");appearance.imageTarget=state.getInt("imageTarget",-1);}
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setBackgroundColor(BG);
-        LinearLayout content=box(false);content.setGravity(Gravity.TOP);content.setPadding(dp(17),dp(17),dp(17),dp(112));scroll.addView(content);
+        LinearLayout content=box(false);content.setGravity(Gravity.TOP);content.setPadding(dp(16),dp(16),dp(16),dp(20));scroll.addView(content);
         for(int i=0;i<5;i++){pages[i]=box(false);add(content,pages[i],0);}
-        LinearLayout root=pages[0];home(root);
-        LinearLayout panel=card(root,WHITE);link(panel,1,t("保护板","Battery monitor"),v->showTab(1)).setMinimumHeight(dp(32));
+        LinearLayout root=pages[0];modernHome=composeHome(this,root);
+        LinearLayout panel;
+        if(!modernHome){
+        home(root);
+        panel=card(root,WHITE);link(panel,1,t("保护板","Battery monitor"),v->showTab(1)).setMinimumHeight(dp(32));
         status=txt(t("等待连接","Waiting for connection"),14,MUTED,false);add(panel,status,8);
         for(int i=0;i<11;i+=2){LinearLayout row=homeRows[i/2]=box(true);add(panel,row,14);for(int j=i;j<Math.min(11,i+2);j++){
             LinearLayout col=homeFields[j]=box(false);split(row,col,0);add(col,txt(Caption.name(prefs,j)+"  "+Caption.unit(prefs,j),13,MUTED,false),0);
             values[j]=txt("",30,INK,true);values[j].setSingleLine();values[j].setAutoSizeTextTypeUniformWithConfiguration(14,30,1,android.util.TypedValue.COMPLEX_UNIT_SP);values[j].setHeight(dp(44));add(col,values[j],3);
         }}
         homeTools(root);
+        }else panel=null;
         root=pages[1];title(root,t("设备","Devices"));
+        if(modernHome){mountDevices(this,root);select(mode);}else{
         LinearLayout connect=card(root,WHITE);add(connect,txt(Lang.t("选择保护板","Select BMS"),18,INK,true),0);
         LinearLayout tabs=box(true);add(connect,tabs,12);
         for(int i=0;i<5;i++){if(i==3){tabs=box(true);add(connect,tabs,5);}final int k=i;modes[i]=btn(Protocol.brands[i],false,v->select(k));modes[i].setTextSize(13);split(tabs,modes[i],i==0?0:5);}
@@ -170,11 +178,9 @@ public final class Main extends Activity {
         scan=btn(Lang.t("扫描附近设备","Scan nearby"),true,v->prepare(false));add(connect,scan,12);
         lastDevice=btn("",false,v->{selectedDevice=history.last();prepare(true);});add(connect,lastDevice,9);
         stop=btn(Lang.t("停止监测","Stop monitoring"),false,v->{stopService(new Intent(this,Monitor.class));});stop.setTextColor(0xffab3f27);stop.setBackground(rect(0xffffeee9,12));add(connect,stop,10);select(mode);
-        pairAgain=btn(t("需要蓝牙认证 · 查看配对选项","Authentication needed · Pairing options"),false,v->{
-            Monitor.PairTarget target=Monitor.pairTarget;
-            if(target!=null&&Monitor.active==null)confirmDevice(target.address,target.name,target.protocol,t("需要蓝牙认证","Bluetooth authentication required"));
-        });
+        pairAgain=btn(t("需要蓝牙认证 · 查看配对选项","Authentication needed · Pairing options"),false,v->pairTarget());
         pairAgain.setVisibility(View.GONE);add(connect,pairAgain,8);
+        }
         extras(panel,root);LinearLayout saved=card(root,WHITE);add(saved,txt(Lang.t("设备记忆与备注","Saved devices"),18,INK,true),0);
         autoConnect=toggle(Lang.t("打开软件自动连接上次成功设备","Connect to last device on startup"));autoConnect.setTextSize(14);autoConnect.setChecked(prefs.getBoolean("autoConnect",false));
         autoConnect.setOnClickListener(v->{
@@ -228,21 +234,37 @@ public final class Main extends Activity {
         refreshGroup();
         root=pages[3];title(root,t("仪表","Dashboard"));dashTab(root);
         root=pages[4];title(root,t("我的","Settings"));
+        if(!composeSettings(this,root)){
+        if(hasCompose()) add(root,btn(modernHome?t("使用经典首页","Use classic home"):t("使用新版首页","Use new home"),false,v->{
+            prefs.edit().putBoolean("classicHome",modernHome).apply();recreate();
+        }),10);
         row(root,"中文 / EN",v->new AlertDialog.Builder(this).setItems(new String[]{"系统 / System","中文","English"},(d,i)->{prefs.edit().putInt("language",i).apply();recreate();}).show(),
             dark?"☀  "+t("浅色","Light"):"☾  "+t("深色","Dark"),v->{prefs.edit().putBoolean("dark",!dark).apply();recreate();});
         row(root,t("使用教程","Quick start"),v->help(),t("权限中心","Permissions"),v->permissions());
         LinearLayout identity=card(root,WHITE);add(identity,txt(Lang.t("名称与图片图标","Name and icon"),18,INK,true),0);
         add(identity,txt(Lang.t("自定义软件内名称，并创建同名、同图的桌面快捷入口。应用列表中的原始安装名称与图标保留。","Customize the app and shortcut. The installed launcher icon stays unchanged."),13,MUTED,false),8);
-        add(identity,btn(Lang.t("设置名称与桌面入口图标","Customize shortcut"),false,v->Identity.show(this,()->{nameTitle.setText(Identity.name(this));if(Monitor.active!=null)Monitor.active.refresh();})),10);
+        add(identity,btn(Lang.t("设置名称与桌面入口图标","Customize shortcut"),false,v->Identity.show(this,()->{if(!modernHome)nameTitle.setText(Identity.name(this));if(Monitor.active!=null)Monitor.active.refresh();})),10);
+        }
         TextView tips=txt(Lang.t("使用提示\n\n先断开微信小程序或厂商 App 的蓝牙连接。部分保护板一次只允许一个连接。\n\n剩余容量读取板端 Ah；运行功率为电压×电流，正负方向随协议。首次请与官方读数核对。数据失效时，相关浮窗会自动收起。\n\n软件启动自动连接只在本次新打开时触发，不影响手动停止。后台服务可能受系统省电限制。","Disconnect other BMS apps first. Check readings against the vendor app. Power is voltage times current. Old data expires after five seconds. Battery restrictions may stop background monitoring."),13,MUTED,false);tips.setLineSpacing(dp(3),1);add(root,tips,20);about(root);
-        FrameLayout shell=new FrameLayout(this);shell.setBackgroundColor(BG);shell.addView(scroll,-1,-1);
-        dock=new Dock(this,scroll);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,dp(68),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        lp.leftMargin=lp.rightMargin=dp(16);lp.bottomMargin=dp(14);shell.addView(dock,lp);
-        shell.addOnLayoutChangeListener((v,l,top,r,b,ol,ot,or,ob)->{
-            int inset=Math.max(dp(16),(r-l-dp(466))/2);
-            if(lp.leftMargin!=inset){lp.leftMargin=lp.rightMargin=inset;dock.setLayoutParams(lp);}
-        });
+        FrameLayout shell=new FrameLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int w=MeasureSpec.getSize(widthSpec),h=MeasureSpec.getSize(heightSpec);
+                boolean rail=w>=dp(600)&&h>=dp(274);
+                dock.orient(rail);
+                LayoutParams nav=(LayoutParams)dock.getLayoutParams();
+                nav.width=rail?dp(84):Math.min(dp(480),Math.max(dp(250),w-dp(20)));
+                nav.height=rail?Math.min(dp(440),h-dp(16)):dp(68);
+                nav.gravity=rail?Gravity.LEFT|Gravity.CENTER_VERTICAL:Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;
+                nav.setMargins(rail?dp(8):0,0,0,rail?0:dp(8));
+                LayoutParams body=(LayoutParams)scroll.getLayoutParams();
+                body.setMargins(rail?dp(94):0,0,0,rail?0:dp(80));
+                int pad=Math.max(dp(16),(w-body.leftMargin-dp(840))/2);
+                if(content.getPaddingLeft()!=pad)content.setPadding(pad,dp(16),pad,dp(20));
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        shell.setBackgroundColor(BG);shell.addView(scroll,-1,-1);
+        dock=new Dock(this);shell.addView(dock,new FrameLayout.LayoutParams(-1,dp(68)));
         setContentView(shell);showTab(state==null?0:state.getInt("page",0));
         if(!prefs.getBoolean("notice4",false))terms();
     }
@@ -291,14 +313,22 @@ public final class Main extends Activity {
     boolean hasLocationPermission(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     void setGps(boolean enabled){if(!enabled){prefs.edit().putBoolean("gpsEnabled",false).apply();gpsEnabled.setChecked(false);if(resumed)syncOverlay();if(Monitor.active!=null)Monitor.active.setGps(false);return;}if(!hasLocationPermission()){gpsEnabled.setChecked(false);requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},9);return;}prefs.edit().putBoolean("gpsEnabled",true).apply();gpsEnabled.setChecked(true);if(resumed)syncOverlay();if(Monitor.active!=null)Monitor.active.setGps(true);}
     void preview(){
+        if(orbitEditor!=null)orbitEditor.redraw();
+        for(LinearLayout tile:templates)if(tile!=null)tile.getChildAt(0).invalidate();
         if(placement!=null)placement.invalidate();
         if(overlaySample!=null)overlaySample.invalidate();
         if(Overlay.active!=null)Overlay.active.draw(true);
         if(appearance!=null)appearance.refresh();
         if(Monitor.active!=null)Monitor.active.refresh();
     }
-    void select(int k){mode=k;prefs.edit().putInt("mode",k).apply();for(int i=0;i<5;i++)paint(modes[i],i==k);
-        hint.setText(k==3?"JBD · FF00 / FF01 / FF02":k==4?"DALY A5 · FFF0 / FFF1 / FFF2":k==0?Lang.t("适用 JK02，自动判断 24S / 32S 数据格式。","JK02 with 24S / 32S detection"):k==1?Lang.t("适用 ANT 蓝牙版。若没有读数，可尝试旧版。","ANT BLE. Try Classic if needed."):Lang.t("仅适用旧版 ANT 低功耗蓝牙设备。","Older ANT BLE devices only."));
+    void pairTarget(){
+        Monitor.PairTarget target=Monitor.pairTarget;
+        if(target!=null&&Monitor.active==null)confirmDevice(target.address,target.name,target.protocol,t("需要蓝牙认证","Bluetooth authentication required"));
+    }
+    boolean controlsRunning;
+    String boardHint(int k){return k==3?"JBD · FF00 / FF01 / FF02":k==4?"DALY A5 · FFF0 / FFF1 / FFF2":k==0?Lang.t("适用 JK02，自动判断 24S / 32S 数据格式。","JK02 with 24S / 32S detection"):k==1?Lang.t("适用 ANT 蓝牙版。若没有读数，可尝试旧版。","ANT BLE. Try Classic if needed."):Lang.t("仅适用旧版 ANT 低功耗蓝牙设备。","Older ANT BLE devices only.");}
+    void select(int k){mode=k;prefs.edit().putInt("mode",k).apply();
+        if(!modernHome){for(int i=0;i<5;i++)paint(modes[i],i==k);hint.setText(boardHint(k));}
         updateControls();
     }
     void updateControls(){
@@ -306,9 +336,11 @@ public final class Main extends Activity {
         if(running)demo=false;
         if(deviceAction!=null)deviceAction.setText(running?t("管理设备","Manage device"):t("连接设备","Devices"));
         if(demoButton!=null){demoButton.setVisibility(running?View.GONE:View.VISIBLE);demoButton.setText(demo?t("退出演示","Exit demo"):t("体验演示数据","Try demo"));}
+        controlsRunning=running;
+        DeviceStore.Device recent=history.last();
+        if(modernHome){deviceControls(mode,running,recent==null?null:recent.title());return;}
         for(Button b:modes)b.setEnabled(!running);
         scan.setVisibility(running?View.GONE:View.VISIBLE);stop.setVisibility(running?View.VISIBLE:View.GONE);
-        DeviceStore.Device recent=history.last();
         lastDevice.setVisibility(!running&&recent!=null?View.VISIBLE:View.GONE);
         lastDevice.setText(Lang.t("连接上次设备 · ","Last device · ")+(recent==null?"":recent.title()));
     }
@@ -319,21 +351,30 @@ public final class Main extends Activity {
         if((currentPage==0||currentPage==3)&&SystemClock.elapsedRealtime()>=weatherCheck){
             weatherCheck=SystemClock.elapsedRealtime()+60000;Weather.fetch(Main.this,false);
         }
-        homeSwitch.setChecked(on);floating.setChecked(on);
+        if(!modernHome)homeSwitch.setChecked(on);floating.setChecked(on);
         Monitor m=Monitor.active;antPrompt.sync(m);jbdPrompt.sync(m);
-        Protocol.Data d=m==null?null:m.current();String s=m==null?Monitor.lastMessage():m.detail();
+        if(currentPage<=1){
+        String s=m==null?Monitor.lastMessage():m.detail();
+        if(currentPage==1){
         String label=m==null?"":m.jkLabel();
+        if(modernHome)deviceReading(label,s,m==null&&Monitor.pairTarget!=null);else{
         if(!label.contentEquals(boardInfo.getText()))boardInfo.setText(label);
         boardInfo.setVisibility(label.isEmpty()?View.GONE:View.VISIBLE);
         if(!s.contentEquals(deviceStatus.getText()))deviceStatus.setText(s);
         deviceStatus.setVisibility(m==null&&s.equals(t("等待连接","Waiting for connection"))?View.GONE:View.VISIBLE);
+        }
+        }else{
+        Protocol.Data d=m==null?null:m.current();
         if(m==null&&demo){s=t("演示数据 · 未连接","DEMO · Offline");d=Protocol.EXAMPLE.withRide(26,8.2,.56,56.4,1140).temp(32);}
         if(d!=null&&m!=null)s+="  "+m.log.warning;
-        update(stats,d==null?"":(Double.isFinite(d.temperature)?String.format(Locale.US,"%.1f °C   ",d.temperature):"")+(m==null?"4.59 Ah   0.56 Ah/km":m.consumption()));
-        if(!s.contentEquals(status.getText()))status.setText(s);status.setTextColor(d==null?MUTED:TEAL);
-        String[] fields=demo&&d!=null?DisplayPolicy.readings(d,new String[]{d.value(8),d.value(9),d.value(10)},true):
+        String detail=d==null?"":(Double.isFinite(d.temperature)?String.format(Locale.US,"%.1f °C   ",d.temperature):"")+(m==null?"4.59 Ah   0.56 Ah/km":m.consumption());
+        if(modernHome)homeExtras(detail,m!=null);else update(stats,detail);
+        boolean showingDemo=demo&&m==null&&d!=null;
+        String[] fields=showingDemo?DisplayPolicy.readings(d,new String[]{d.value(8),d.value(9),d.value(10)},true):
             Overlay.active!=null?Overlay.active.bar.readings:m!=null?m.fields():new String[11];
         boolean keep=prefs.getBoolean(DisplayPolicy.KEEP,false);
+        if(modernHome){updateHome(s,m!=null&&d!=null,fields,keep);}else{
+        if(!s.contentEquals(status.getText()))status.setText(s);status.setTextColor(d==null||showingDemo?MUTED:TEAL);
         for(int i=0;i<11;i++){
             boolean valid=Cluster.valid(fields[i]);homeFields[i].setVisibility(valid||keep?View.VISIBLE:View.GONE);
             if(valid||keep)update(values[i],DisplayPolicy.text(fields[i]));
@@ -342,9 +383,13 @@ public final class Main extends Activity {
             boolean any=false;for(int j=0;j<line.getChildCount();j++)any|=line.getChildAt(j).getVisibility()==View.VISIBLE;
             line.setVisibility(any?View.VISIBLE:View.GONE);
         }
-        stats.setVisibility(d==null||stats.length()==0?View.GONE:View.VISIBLE);
-        pairAgain.setVisibility(m==null&&Monitor.pairTarget!=null?View.VISIBLE:View.GONE);
-        if((stop.getVisibility()==View.VISIBLE)!=(m!=null))updateControls();h.postDelayed(this,500);
+        }
+        if(!modernHome)stats.setVisibility(d==null||stats.length()==0?View.GONE:View.VISIBLE);
+        }
+        }
+        if(!modernHome)pairAgain.setVisibility(m==null&&Monitor.pairTarget!=null?View.VISIBLE:View.GONE);
+        if(controlsRunning!=(m!=null))updateControls();
+        h.removeCallbacks(this);if(resumed)h.postDelayed(this,500);
         if(!historyStamp.equals(prefs.getString("deviceHistory",""))){refreshHistory();updateControls();}
     }};
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);pairing.save(out);
@@ -363,7 +408,7 @@ public final class Main extends Activity {
         pairing.resume();
         if(!autoChecked){autoChecked=true;if(prefs.getBoolean("autoConnect",false)&&Monitor.active==null&&history.last()!=null)h.post(()->prepare(true));}
     }
-    @Override public void onPause(){resumed=false;antPrompt.clear();jbdPrompt.clear();pairing.pause();h.removeCallbacks(pulse);super.onPause();}
+    @Override public void onPause(){resumed=false;if(dock!=null)dock.resetTouch();antPrompt.clear();jbdPrompt.clear();pairing.pause();h.removeCallbacks(pulse);super.onPause();}
     @Override public void onStop(){if(devicePicker!=null)devicePicker.close();super.onStop();}
     @Override public void onDestroy(){antPrompt.clear();jbdPrompt.clear();pairing.clear();super.onDestroy();}
     boolean has(String p){return checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
@@ -546,11 +591,12 @@ public final class Main extends Activity {
         if(request==901||request==902){if(result==RESULT_OK&&intent!=null)transfer(request==901,intent.getData());return;}
         if(appearance.result(request,result,intent))return;
         if(AudioDeck.accept(this,request,result,intent)){refreshAudio();return;}
-        Identity.onResult(this,request,result,intent,()->{nameTitle.setText(Identity.name(this));if(Monitor.active!=null)Monitor.active.refresh();});
+        Identity.onResult(this,request,result,intent,()->{if(!modernHome)nameTitle.setText(Identity.name(this));if(Monitor.active!=null)Monitor.active.refresh();});
     }
     String axis(){return getResources().getConfiguration().orientation==2?"wide.":"";}
     int currentPage;boolean demo,dark;
     LinearLayout grants;
+    RideSheet accessSheet;
     TextView stats;
     Button demoButton;
     SeekBar scale;
@@ -603,10 +649,17 @@ public final class Main extends Activity {
                 publicReadings.setChecked(true);saveBool("mirrorLock89",true);saveBool("keyguard",true);Modes.enter(this,LockDisplay.class);
             }).show();
     }
+    void toggleDemo(){
+        if(Monitor.active!=null)return;
+        demo=!demo;updateControls();
+        if(resumed){h.removeCallbacks(pulse);pulse.run();}
+    }
     void extras(LinearLayout panel,LinearLayout root){
+        if(!modernHome){
         stats=txt("",14,TEAL,true);add(panel,stats,12);
-        demoButton=btn(t("体验演示数据","Try demo"),false,v->{demo=!demo;updateControls();});
+        demoButton=btn(t("体验演示数据","Try demo"),false,v->toggleDemo());
         LinearLayout actions=box(true);deviceAction=btn(t("连接设备","Devices"),true,v->showTab(1));split(actions,deviceAction,0);split(actions,demoButton,8);add(panel,actions,12);
+        }
         LinearLayout ride=card(root,WHITE);
         add(ride,txt(t("骑行与提醒","Ride & alerts"),18,INK,true),0);
         row(ride,t("历史曲线","History"),v->chart(),t("锁屏仪表","Lock display"),v->lockDisplay());
@@ -625,54 +678,62 @@ public final class Main extends Activity {
         }),4);
     }
     void permissions(){
-        grants=box(false);ScrollView page=new ScrollView(this);page.addView(grants);refreshGrants();
-        new AlertDialog.Builder(this).setTitle(t("权限中心","Permissions")).setView(page).setPositiveButton(android.R.string.ok,null).setOnDismissListener(d->grants=null).show();
+        if(accessSheet!=null)return;
+        accessSheet=new RideSheet(this,dark);grants=accessSheet.body;refreshGrants();
+        AlertDialog d=accessSheet.dialog(t("权限中心","Permissions"));
+        d.setButton(AlertDialog.BUTTON_POSITIVE,t("完成","Done"),(dialog,i)->{});
+        d.setOnDismissListener(dialog->{grants=null;accessSheet=null;});d.show();
     }
     void grant(String label,boolean yes,Runnable action){
-        Button b=btn(label+"   ·   "+(yes?t("✓ 已开启","✓ On"):t("未开启","Off")),yes,v->action.run());
-        add(grants,b,6);
+        accessSheet.state(label,yes?t("已开启","On"):t("未开启","Off"),yes,action);
     }
     void ask(String label,int id,String... ps){
         boolean all=true;for(String permission:ps)all&=has(permission);
         PermissionFlow.State state=permissionState(id,all);
         String status;
         switch(state){
-            case FULL: status=t("✓ 已开启","✓ On");break;
+            case FULL: status=t("已允许","Allowed");break;
             case APPROXIMATE: status=t("仅大致位置","Approximate only");break;
             case LIMITED: status=t("部分授权 · 重新选择","Limited · Reselect");break;
             default: status=t("未开启","Off");break;
         }
-        add(grants,btn(label+"   ·   "+status,all,v->{
+        accessSheet.state(label,status,state==PermissionFlow.State.FULL,()->{
             if(state==PermissionFlow.State.FULL){details();return;}
             String[] list=ps;
             if(id==PermissionFlow.VIDEO&&Build.VERSION.SDK_INT>=34)
                 list=new String[]{ps[0],Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
             requestPermissions(list,id);
-        }),6);
+        });
     }
     void refreshGrants(){
         if(grants==null)return;grants.removeAllViews();int sdk=Build.VERSION.SDK_INT;
-        ask(t("精准定位","Precise location"),81,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION);
-        grant(t("定位服务","Location service"),Settings.Secure.getInt(getContentResolver(),Settings.Secure.LOCATION_MODE,0)!=0,()->open(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+        RideSheet sheet=accessSheet;
+        sheet.note(grants,t("按需开启。点选一项可申请权限或查看系统设置。","Tap a row to request access or review settings. Enable only what you use."));
+        sheet.section(t("连接保护板","Battery connection"));
         if(sdk>=31)ask(t("附近设备","Nearby devices"),82,Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT);
         else ask(t("蓝牙扫描定位","BLE scan location"),82,Manifest.permission.ACCESS_FINE_LOCATION);
         if(sdk>=31&&!has(Manifest.permission.BLUETOOTH_CONNECT)){
-            add(grants,btn(t("蓝牙开关 · 授权后可检测","Bluetooth · Access needed to check"),false,
-                v->open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))),6);
+            sheet.state(t("蓝牙开关","Bluetooth"),t("授权后可检测","Access needed"),false,
+                ()->open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         }else{
             boolean enabled=false;try{enabled=getSystemService(BluetoothManager.class).getAdapter().isEnabled();}catch(RuntimeException ignored){}
             grant(t("蓝牙开关","Bluetooth"),enabled,()->open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         }
-        if(sdk>=33){
-            ask(t("音乐","Music"),83,Manifest.permission.READ_MEDIA_AUDIO);
-            ask(t("视频","Videos"),84,Manifest.permission.READ_MEDIA_VIDEO);
-        }else ask(t("视频与音乐","Media"),83,Manifest.permission.READ_EXTERNAL_STORAGE);
+        sheet.section(t("骑行定位","Ride tracking"));
+        ask(t("精准定位","Precise location"),81,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION);
+        grant(t("定位服务","Location service"),Settings.Secure.getInt(getContentResolver(),Settings.Secure.LOCATION_MODE,0)!=0,()->open(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+        sheet.section(t("浮窗与后台提醒","Overlay & background alerts"));
         grant(t("悬浮窗","Overlay"),Settings.canDrawOverlays(this),()->open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))));
         if(sdk>=33&&!has(Manifest.permission.POST_NOTIFICATIONS))ask(t("通知","Notifications"),85,Manifest.permission.POST_NOTIFICATIONS);
         else grant(t("通知","Notifications"),getSystemService(NotificationManager.class).areNotificationsEnabled(),this::notificationSettings);
         grant(t("不限制电池优化","Battery exemption"),getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()),()->open(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
-        add(grants,txt(t("媒体权限可选，选单个文件无需完整授权。系统不再弹窗时请去应用设置。","Media access is optional for individual files. If prompts stop, open app settings."),14,MUTED,false),10);
-        add(grants,btn(t("应用设置","App settings"),false,v->details()),8);
+        sheet.section(t("本地媒体（可选）","Local media (optional)"));
+        if(sdk>=33){
+            ask(t("音乐","Music"),83,Manifest.permission.READ_MEDIA_AUDIO);
+            ask(t("视频","Videos"),84,Manifest.permission.READ_MEDIA_VIDEO);
+        }else ask(t("视频与音乐","Media"),83,Manifest.permission.READ_EXTERNAL_STORAGE);
+        sheet.note(grants,t("只选单个文件无需完整授权。系统不再弹窗时，可在应用设置中调整。","Picking one file does not require full access. If prompts stop, open app settings."));
+        sheet.add(grants,sheet.action(t("应用设置","App settings"),false,v->details()));
     }
     void scaleControls(LinearLayout display){
         sizeText=txt("",15,INK,true);add(display,sizeText,10);
@@ -737,11 +798,16 @@ public final class Main extends Activity {
                 String k=it.next();Object x=obj.get(k);
                 if(k.matches("name|order")&&x instanceof String&&x.toString().length()<128)e.putString(prefix+k,(String)x);
                 if((k.equals("carousel")||k.equals("merged"))&&x instanceof Boolean)e.putBoolean(prefix+k,(Boolean)x);
+                if((k.equals("orbitGlass")||k.equals("orbitNight"))&&x instanceof Boolean)e.putBoolean(prefix+k,(Boolean)x);
+                if(x instanceof Integer&&k.matches("orbit(Count|Alpha|Size|Phase|Lead|Art[0-3]|Hue[0-3])|(wide[.])?(partial[.])?orbitPlan")){
+                    if(k.startsWith("orbitArt")&&(Integer)x==OrbitArt.PHOTO)continue;
+                    e.putInt(prefix+k,(Integer)x);
+                }
                 if(x instanceof Integer&&k.matches("(wide[.])?bar[.][xy]")){
                     int coord=(Integer)x;if(coord<0||coord>1000)throw new Exception();
                     e.putInt(prefix+k,coord);
                 }
-                if(x instanceof Integer&&k.matches("mask|scale|seconds([0-9]|10)|(wide[.])?((solo|cycle|partial)[.])?(layout|layoutGeneration|bubbleLayoutGeneration|signature|savedScale|gap|savedGap|centerX|centerY|[xy]([0-9]|10))")){
+                if(x instanceof Integer&&k.matches("mask|scale|seconds([0-9]|10)|(wide[.])?((solo|cycle|partial)[.])?(orbit[.])?(layout|layoutGeneration|bubbleLayoutGeneration|signature|savedScale|gap|savedGap|centerX|centerY|[xy]([0-9]|10))")){
                     int a=(Integer)x;
                     if(a<0||a>(k.endsWith("signature")?4194303:100000)||(k.endsWith("gap")||k.endsWith("savedGap"))&&a>BubbleGrid.MAX_GAP||k.endsWith("layout")&&a>BubbleGrid.ORBIT||k.equals("scale")&&(a<50||a>160)||k.equals("mask")&&a>2047||k.startsWith("seconds")&&(a<1||a>30))throw new Exception();
                     e.putInt(prefix+k,a);
@@ -763,14 +829,19 @@ public final class Main extends Activity {
                 c.setConnectTimeout(6000);c.setReadTimeout(6000);c.setRequestProperty("User-Agent","BMS-Float");
                 try(java.io.InputStream stream=c.getInputStream();Scanner input=new Scanner(stream,"UTF-8")){
                     String tag=new org.json.JSONObject(input.useDelimiter("\\A").next()).getString("tag_name");
-                    message=t("当前 0.8.2 · 最新发布 ","Installed 0.8.2 · Latest ")+tag;
+                    message=t("当前 ","Installed ")+installedVersion()+t(" · 最新发布 "," · Latest ")+tag;
                 }
             }catch(Exception ex){message=t("查询失败，请查看发布页面","Check failed. View releases manually.");}
             String result=message;runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())new AlertDialog.Builder(this).setMessage(result).setPositiveButton("GitHub",(d,w)->open(new Intent(Intent.ACTION_VIEW,Uri.parse(repo+"/releases")))).setNegativeButton(android.R.string.cancel,null).show();});
         }).start();
     }
+    String installedVersion(){
+        try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+            return info.versionName+" ("+info.versionCode+")";
+        }catch(PackageManager.NameNotFoundException ignored){return "—";}
+    }
     void about(LinearLayout root){
-        LinearLayout card=card(root,WHITE);add(card,txt("BMS Float  0.8.2  ·  kemi1412",18,INK,true),0);
+        LinearLayout card=card(root,WHITE);add(card,txt("BMS Float  "+installedVersion()+"  ·  kemi1412",18,INK,true),0);
         row(card,"GitHub",v->open(new Intent(Intent.ACTION_VIEW,Uri.parse(repo))),t("检查更新","Updates"),v->updates());
         row(card,t("免责声明","Disclaimer"),v->terms(),t("微信赞赏","WeChat tip"),v->{
             ImageView qr=new ImageView(this);qr.setAdjustViewBounds(true);qr.setImageResource(R.drawable.support);
@@ -779,7 +850,8 @@ public final class Main extends Activity {
         add(card,btn(t("反馈建议","Feedback")+" · 2625839028@qq.com",false,v->email()),8);
     }
     LinearLayout[] pages=new LinearLayout[5],themes=new LinearLayout[8];
-    final SkyFace.Banner[] scenes=new SkyFace.Banner[SkyFace.art.length];
+    final LinearLayout[] scenes=new LinearLayout[SkyFace.art.length];
+    DashGallery gallery;
     Dock dock;
     ScrollView scroll;
     TextView weather,stateText,lockStatus,lockDetail,weatherDash;
@@ -794,14 +866,15 @@ public final class Main extends Activity {
         currentPage=Math.max(0,Math.min(4,index));
         for(int i=0;i<5;i++)pages[i].setVisibility(i==currentPage?View.VISIBLE:View.GONE);
         dock.choose(currentPage);scroll.scrollTo(0,0);
-        Motion.enter(pages[currentPage],Integer.compare(currentPage,before));
+        Motion.enter(pages[currentPage],Integer.compare(currentPage,before),dock.rail);
         if(currentPage==3)refreshThemes();
+        if(resumed&&currentPage!=before&&currentPage<2){h.removeCallbacks(pulse);h.post(pulse);}
     }
     void enableOverlay(boolean enable){
         if(!enable){Modes.requestFloat=false;Modes.stopFloat(this);syncOverlay();return;}
-        if(Modes.panels>0){Modes.requestFloat=true;floating.setChecked(false);homeSwitch.setChecked(false);return;}
+        if(Modes.panels>0){Modes.requestFloat=true;floating.setChecked(false);if(!modernHome)homeSwitch.setChecked(false);return;}
         if(!Settings.canDrawOverlays(this)){
-            floating.setChecked(false);homeSwitch.setChecked(false);seekingOverlay=true;
+            floating.setChecked(false);if(!modernHome)homeSwitch.setChecked(false);seekingOverlay=true;
             try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}
             catch(RuntimeException e){seekingOverlay=false;details();}return;
         }
@@ -897,10 +970,13 @@ public final class Main extends Activity {
         });
         add(parent,dashboardKeep,8);
     }
+    OrbitEditor orbitEditor;
+    Button orbitButton;
     void floatHead(LinearLayout root){
         LinearLayout panel=card(root,WHITE);
         floating=toggle(t("开启悬浮窗","Enable overlay"));floating.setTypeface(Typeface.DEFAULT_BOLD);floating.setTextSize(18);
         add(panel,floating,0);floating.setOnClickListener(v->enableOverlay(floating.isChecked()));
+        if(modernHome)mountOverlay(this,panel);else{
         LinearLayout selector=box(true);add(panel,selector,11);
         for(int i=0;i<3;i++){
             int mode=i;
@@ -908,8 +984,12 @@ public final class Main extends Activity {
                 OverlayPreview.choose(prefs,groupPrefix(),mode);syncFormats();preview();Motion.swap(overlaySample);
             });b.setTextSize(13);split(selector,b,i==0?0:5);
         }
+        }
         overlaySample=new OverlayPreview(this);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(111));lp.topMargin=dp(12);panel.addView(overlaySample,lp);
+        orbitButton=btn(t("星轨与装饰球","Orbit & decorations"),false,v->new OrbitEditor(this));
+        add(panel,orbitButton,8);
+        overlaySample.setOnClickListener(v->{if(overlaySample.getVisibility()==View.VISIBLE&&orbitButton.isShown())orbitButton.performClick();});
         showTemplates(panel);
         add(panel,txt(t("示例读数  ·  在「分组、位置与缩放」调整间距和顺序","Sample · Change layout and spacing in Group & placement"),12,MUTED,false),6);
         add(panel,txt(t("轻点屏幕边缘的箭头收起或展开，拖动可换边。长按箭头或轻点读数可切换布局、进入仪表。","Tap the edge tab to collapse or expand. Drag to move. Hold the tab or tap a reading for layouts and dashboard."),13,INK,false),9);
@@ -923,8 +1003,8 @@ public final class Main extends Activity {
     SharedPreferences.Editor clearShape(SharedPreferences.Editor e,int n){return e.remove("skin"+n).remove("shape"+n).remove("outline"+n).remove("rim"+n).remove("fill"+n);}
     Ink.Sample palette(LinearLayout root,int id){
         String suffix=id<0?"":Integer.toString(id);
-        LinearLayout summary=box(true),options=box(true);
-        Ink.Sample sample=new Ink.Sample(this,id,-1);LinearLayout plate=box(true);plate.setBackground(rect(0xff0a1929,22));
+        LinearLayout summary=box(true),options=box(false);
+        Ink.Sample sample=new Ink.Sample(this,id,-1);LinearLayout plate=box(true);plate.setBackground(rect(0xff0a1929,45));
         plate.addView(sample,dp(90),dp(90));summary.addView(plate);
         LinearLayout text=box(false);TextView title=txt("",17,INK,true);add(text,title,0);
         add(text,txt(id<0?t("样式预览 · 默认外观","Sample · Default style"):t("样式预览 · 仅此项","Sample · This field"),13,MUTED,false),5);
@@ -939,11 +1019,18 @@ public final class Main extends Activity {
             }
             rim.setChecked(Ink.flag(prefs,"rim",id));fill.setChecked(Ink.flag(prefs,"fill",id));sample.invalidate();
         };
-        for(int i=0;i<choices.length;i++){
-            int index=i;LinearLayout choice=choices[i]=box(false);choice.setGravity(Gravity.CENTER);choice.setPadding(0,dp(6),0,dp(7));
-            choice.addView(new Ink.Sample(this,id,i),-1,dp(54));choice.addView(txt(FloatSkin.name(i),12,INK,true));
-            choice.setOnClickListener(v->{prefs.edit().putInt("skin"+suffix,index).apply();refresh.run();preview();Motion.swap(id<0?overlaySample:sample);});
-            Motion.press(choice);choice.setFocusable(true);split(options,choice,0);
+        int cols=TileShape.columns(this);
+        for(int k=0;k<choices.length;k+=cols){
+            LinearLayout row=box(true);add(options,row,k==0?0:5);
+            for(int i=k;i<k+cols;i++){
+                if(i>=choices.length){split(row,new Space(this),4);continue;}
+                int index=i;LinearLayout choice=choices[i]=box(false);choice.setGravity(Gravity.CENTER);choice.setPadding(0,dp(5),0,dp(6));
+                TextView caption=txt(FloatSkin.name(i),12,INK,true);caption.setGravity(Gravity.CENTER);
+                choice.addView(new Ink.Sample(this,id,i),-1,dp(62));choice.addView(caption,-1,-2);
+                choice.setContentDescription(FloatSkin.name(i));
+                choice.setOnClickListener(v->{SharedPreferences.Editor e=prefs.edit().putInt("skin"+suffix,index);if(id<0)e.putBoolean(groupPrefix()+"orbitNight",false);e.apply();refresh.run();preview();Motion.swap(id<0?overlaySample:sample);});
+                Motion.press(choice);choice.setFocusable(true);split(row,choice,i==k?0:4);
+            }
         }
         rim.setOnClickListener(v->{saveBool("rim"+suffix,rim.isChecked());refresh.run();});
         fill.setOnClickListener(v->{saveBool("fill"+suffix,fill.isChecked());refresh.run();});
@@ -1009,56 +1096,35 @@ public final class Main extends Activity {
         dialog.setOnDismissListener(d->refreshThemes());bringForward(dialog);dialog.show();
     }
     void refreshThemes(){
-        SharedPreferences d=Weather.prefs(this);int active=Dashboard.sharedTheme(d);
+        SharedPreferences d=Weather.prefs(this);
         boolean wide=editWide();
+        if(modernHome)dashboardState(previewAxis,wide,DashFields.count(d,wide));else{
         for(int i=0;i<previewDirections.length;i++){
             paint(previewDirections[i],previewAxis==i);previewDirections[i].setSelected(previewAxis==i);
         }
-        dashMetrics.setText((wide?t("横屏已选读数","Landscape fields"):t("竖屏已选读数","Portrait fields"))+
-            "    "+DashFields.count(d,wide)+" / 11   ›");
-        for(SkyFace.Banner tile:scenes)tile.setSelected(active==SkyLayout.ID&&tile.scene==SkyFace.scene(d));
-        for(int j=0;j<8;j++){
-            GradientDrawable g=glass(Cluster.glow[j],Cluster.base[j],17);if(j==active)g.setStroke(dp(2),Cluster.accent[j]);
-            themes[j].setBackground(g);themes[j].setSelected(j==active);
+        dashMetrics.setText((wide?t("横屏","Landscape"):t("竖屏","Portrait"))+"  "+DashFields.count(d,wide)+" / 11");
         }
+        gallery.refresh();
     }
     void dashTab(LinearLayout root){
-        LinearLayout panel=card(root,WHITE);
-        add(panel,btn(t("进入全屏仪表   →","Ride fullscreen   →"),true,v->dashboard()),0);
-        add(panel,txt(t("全屏自动跟随手机转动。长按仪表可切换到浮窗。","Fullscreen follows your phone. Hold the dashboard to switch to an overlay."),13,MUTED,false),9);
-        add(panel,txt(t("编辑与预览方向","Editing orientation"),15,INK,true),14);
-        LinearLayout axes=box(true);add(panel,axes,6);
-        for(int i=0;i<3;i++){
-            int which=i;
-            previewDirections[i]=btn(Dashboard.axisNames()[i],i==previewAxis,v->{previewAxis=which;refreshThemes();});
-            split(axes,previewDirections[i],i==0?0:6);
-        }
-        add(panel,btn(t("编辑布局与预览","Edit layout & preview"),false,v->editor()),8);
-        dashMetrics=btn("",false,v->selectMetrics());add(panel,dashMetrics,8);
-        emptyFields(panel);
-        SharedPreferences d=Weather.prefs(this);LinearLayout area=card(root,WHITE);add(area,txt(Dashboard.themeTitle(),18,INK,true),0);
-        add(area,txt(t("风景系列 · 左右滑动选择","Scenery · swipe to browse"),14,MUTED,false),10);
-        HorizontalScrollView gallery=new HorizontalScrollView(this);
-        LinearLayout strip=box(true);gallery.addView(strip);add(area,gallery,8);
-        for(int i=0;i<scenes.length;i++){
-            final int scene=i;
-            SkyFace.Banner tile=scenes[i]=new SkyFace.Banner(this,i);
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(176),dp(110));
-            size.rightMargin=dp(9);strip.addView(tile,size);
-            tile.setOnClickListener(v->{SkyFace.select(d,scene);refreshThemes();});
-        }
-        if(Dashboard.sharedTheme(d)==SkyLayout.ID)gallery.post(()->gallery.scrollTo(dp(185)*SkyFace.scene(d),0));
-        String[] names=Dashboard.themeNames();
-        for(int i=0;i<8;i+=2){
-            LinearLayout row=box(true);add(area,row,9);
-            for(int j=i;j<i+2;j++){
-                int id=j;LinearLayout tile=themes[j]=box(true);tile.setGravity(Gravity.CENTER);tile.setMinimumHeight(dp(56));tile.setFocusable(true);
-                glyph(tile,13+j,Cluster.accent[j],30);
-                TextView name=txt(names[j],14,j==2?0xff12293b:Color.WHITE,true);name.setPadding(dp(7),0,0,0);tile.addView(name);
-                Motion.press(tile);tile.setOnClickListener(v->{Dashboard.saveTheme(d,id);refreshThemes();});split(row,tile,j-i==1?9:0);
+        gallery=new DashGallery(this,root);
+        LinearLayout panel=listCard(root);
+        if(modernHome)mountDashboard(this,panel);else{
+            add(panel,txt(t("预览方向","Preview orientation"),15,INK,true),6);
+            LinearLayout axes=box(true);add(panel,axes,6);
+            for(int i=0;i<3;i++){
+                int which=i;
+                previewDirections[i]=btn(Dashboard.axisNames()[i],i==previewAxis,v->{previewAxis=which;refreshThemes();});
+                split(axes,previewDirections[i],i==0?0:6);
             }
+            LinearLayout editRow=box(true);add(panel,editRow,8);
+            split(editRow,btn(t("编辑布局","Edit layout"),false,v->editor()),0);
+            dashMetrics=btn("",false,v->selectMetrics());split(editRow,dashMetrics,8);
         }
-        refreshThemes();
+        gallery.mount(root);refreshThemes();
+        LinearLayout empty=section(root,t("缺少数据时的显示","Missing readings"),false);
+        emptyFields(empty);
+        add(empty,txt(t("暂缺的仪表读数显示为 —，关闭后自动收拢。","Missing readings show as — or collapse when disabled."),13,MUTED,false),6);
         LinearLayout lockCard=listCard(root);
         link(lockCard,5,t("锁屏仪表","Lock display"),v->lockDisplay());
         TextView note=txt(t("无需保护板。先打开仪表再锁屏，亮屏后可查看。轻点退出。","No BMS needed. Open before locking. Wake the screen to view, tap to exit."),13,MUTED,false);

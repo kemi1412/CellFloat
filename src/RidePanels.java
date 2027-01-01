@@ -185,6 +185,7 @@ final class RidePanels extends FrameLayout {
         titles[edge].setText(name);grips[edge].setContentDescription(name);
         switch(type[edge]){
         case 0:
+            action(edge,t("导航实验室","Navigation lab"),()->NavLab.open(host));
             action(edge,t("地图仪表设置","Map overlay settings"),()->MapReadings.settings(host));
             for(int i=0;i<3;i++){
                 final int map=i;

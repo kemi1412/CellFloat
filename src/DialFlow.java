@@ -41,7 +41,21 @@ final class DialFlow {
         lastDraw=now;
         return slide*slide*(3-2*slide);
     }
-    String prefix(){return s.key(8)+"flow."+s.geometry()+".";}
+    boolean fused(){return s.owner!=null&&s.owner.lab!=null&&s.owner.lab.active();}
+    String prefix(){return s.key(8)+(fused()?(s.w>s.h?"navDial.W.":"navDial.T."):"flow.")+s.geometry()+".";}
+    List<Cluster.Cell> navigation(NavFusion f,int mask){
+        mask=NavFusion.profile(mask,s.p.getInt(s.w>s.h?"navProfileW":"navProfileT",0));
+        innerW=s.w;innerH=s.h;automatic=true;song.setEmpty();
+        boolean playing=MusicService.current!=null&&MusicService.current.startedTrack&&
+            s.getContext().getSharedPreferences("music",0).getBoolean("centerLyrics",true);
+        if(playing){
+            Cluster.Cell m=f.music();song.set(m.x*s.w,m.y*s.h,(m.x+m.w)*s.w,(m.y+m.h)*s.h);
+        }
+        String key=prefix();
+        if(action!=0&&(!key.equals(gesture)||(mask&256)==0))cancel();
+        for(int i=0;i<4;i++)saved[i]=s.p.getFloat(key+suffix[i],-1);
+        return f.layout(mask,playing,moved?drag:saved[2]>0?saved:null);
+    }
     LayoutDraft draft(){return s.owner!=null&&s.owner.editor?s.owner.draft:null;}
     void reset(){
         SharedPreferences.Editor e=s.p.edit();
@@ -92,6 +106,12 @@ final class DialFlow {
             return cabin.cells;
         }
         cache=null;slide=-1;
+        if((mask&256)==0&&scene&&!music){
+            List<Cluster.Cell> items=Cluster.arrange(s.themeId(),innerW,innerH,mask);
+            float top=innerW<innerH?.24f:.14f;
+            for(Cluster.Cell item:items){item.y=top+item.y*(1-top);item.h*=1-top;}
+            return items;
+        }
         if((mask&256)==0||
             !scene&&!music&&box==null&&!s.p.contains("priority.8"))
             return Cluster.arrange(s.themeId(),innerW,innerH,mask);
@@ -139,6 +159,7 @@ final class DialFlow {
             s.removeCallbacks(hide);show=true;gesture=prefix();
             dx=x;dy=y;
             float gap=min(s.w,s.h)*.019f*.55f*s.p.getInt("diy.gap",100)/100f;
+            if(fused())gap=min(s.w,s.h)*.019f*.35f;
             start[0]=(r.left-gap-(s.w-innerW)/2)/innerW;
             start[1]=(r.top-gap-(s.h-innerH)/2)/innerH;
             start[2]=(r.width()+2*gap)/innerW;start[3]=(r.height()+2*gap)/innerH;

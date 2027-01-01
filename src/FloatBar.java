@@ -20,6 +20,42 @@ final class FloatBar {
     private final Context ctx;private final SharedPreferences prefs;private final WindowManager wm;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Bubble[] bubbles=new Bubble[COUNT];private final WindowManager.LayoutParams[] windows=new WindowManager.LayoutParams[COUNT];
+    private final View[] dots=new View[4];
+    private final WindowManager.LayoutParams[] dotFrames=new WindowManager.LayoutParams[4];
+    private void dropDot(int i){
+        if(dots[i]==null)return;
+        try{wm.removeViewImmediate(dots[i]);}catch(RuntimeException ignored){}
+        dots[i]=null;dotFrames[i]=null;
+    }
+    private boolean dotsReady;
+    private void clearDots(){dotsReady=false;for(int i=0;i<4;i++)dropDot(i);}
+    private void placeDots(){
+        if(folded||merged||currentCarousel||shownMask<=0||!OrbitArt.modern(prefs)||OrbitArt.count(prefs)==0||
+            ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()){clearDots();return;}
+        int[] plan=OrbitLayout.accents(safe.left,safe.top,safe.right,safe.bottom,x,y,size,order,
+            OrbitArt.count(prefs),OrbitArt.diameter(prefs),OrbitArt.phase(prefs),PlacementPreview.layout(prefs,prefix()+axis())==0);
+        dotsReady=true;
+        for(int j=0;j<4;j++){
+            int side=plan[3*j+2];if(side==0){dropDot(j);continue;}
+            final int index=j;
+            boolean create=dots[j]==null;
+            if(create){
+                dots[j]=new View(ctx){
+                    final Paint pen=new Paint(3);
+                    protected void onDraw(Canvas c){
+                        float z=getWidth()/100f;c.save();c.scale(z,z);
+                        OrbitArt.draw(this,c,pen,prefs,index,OrbitArt.kind(prefs,index),OrbitArt.hue(prefs,index));c.restore();
+                    }
+                };
+                dots[j].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                dotFrames[j]=params(side);dotFrames[j].flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            }
+            WindowManager.LayoutParams lp=dotFrames[j];lp.width=lp.height=side;lp.x=plan[3*j];lp.y=plan[3*j+1];
+            lp.alpha=Math.min(.75f,limit(prefs.getInt("opacity",88),10,100)/100f);
+            try{if(create)wm.addView(dots[j],lp);else wm.updateViewLayout(dots[j],lp);dots[j].invalidate();}
+            catch(RuntimeException denied){dropDot(j);}
+        }
+    }
     private final int[] x=new int[COUNT],y=new int[COUNT],size=new int[COUNT],requested=new int[COUNT];
     private final Rect safe=new Rect();private int screenWidth,screenHeight,rotation=-1,insetLeft,insetTop,insetRight,insetBottom,generation,shownMask=-1;
     boolean haveInsets,relayoutPosted,currentCarousel,failed;
@@ -42,7 +78,8 @@ final class FloatBar {
     FloatHandle tab;
     private MapReadings mapView;
     private MapDashboard fullMap;
-    private boolean fullMode(){return prefs.getBoolean("mapLandscape",true);}
+    private boolean compactFallback;
+    private boolean fullMode(){return !compactFallback&&prefs.getBoolean("mapLandscape",true);}
     boolean mapHidden;
     private boolean checking,detected;
     private long lastCheck;
@@ -81,9 +118,15 @@ final class FloatBar {
         if(!returnToDash||mapHidden||(!fullMode()&&mode==MapLayout.TAB)||!guidance()){removeReadings();return;}
         try{
             if(fullMode()){
-                if(fullMap==null)fullMap=new MapDashboard(ctx,this);
-                fullMap.update(safe,tab.lp.width,fields);
-                return;
+                try{
+                    if(fullMap==null)fullMap=new MapDashboard(ctx,this);
+                    fullMap.update(safe,tab.lp.width,fields);
+                    if(!fullMap.unavailable())return;
+                }catch(RuntimeException denied){
+                    if(fullMap!=null)fullMap.detach();
+                }
+                fullMap=null;compactFallback=true;
+                if(mode==MapLayout.TAB)return;
             }
             if(mapView==null)mapView=new MapReadings(ctx,this);
             mapView.update(safe,tab.lp.width,fields,mode);
@@ -110,6 +153,7 @@ final class FloatBar {
     };
     void toggle(){
         if(!Modes.allowed(ctx)||ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())return;
+        clearDots();
         main.removeCallbacks(finishFold);main.removeCallbacks(rotate);
         removeReadings();returnToDash=false;folded=!folded;
         if(folded){
@@ -128,7 +172,7 @@ final class FloatBar {
     }
     void removeTab(){removeReadings();if(tab!=null){tab.detach();tab=null;}}
     void attachSideTab(){
-        folded=returnToDash=true;
+        compactFallback=false;folded=returnToDash=true;
         if(!Settings.canDrawOverlays(ctx)||
             ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())
             throw new IllegalStateException("Side tab unavailable");
@@ -155,6 +199,7 @@ final class FloatBar {
     private static int limit(int n,int low,int high){return Math.max(low,Math.min(high,n));}
     // Detach touchable windows without touching the selected metrics, GPS or saved positions.
     private void clearWindows(){
+        clearDots();
         if(pendingMask!=0){Choreographer.getInstance().removeFrameCallback(moveFrame);pendingMask=0;}
         for(int i=0;i<COUNT;i++)remove(i);
         removeLock();removeTab();shownMask=0;folding=false;main.removeCallbacks(finishFold);
@@ -207,8 +252,11 @@ final class FloatBar {
             return;
         }
         int physical=(merged||carousel)&&mask!=0?1:mask;
+        if(screen||folded||physical==0||merged||carousel)clearDots();
+        int previousConfig=configHash;boolean geometryChanged=shownMask!=physical;
         try{
             Rect bounds=readSafeBounds();
+            geometryChanged|=!safe.equals(bounds);
             if(folded){
                 if(screen){clearWindows();return;}
                 safe.set(bounds);placeTab(false);showReadings(fields);return;
@@ -241,6 +289,7 @@ final class FloatBar {
                 b.invalidate();
             }
             shownMask=physical;
+            if(!screen&&physical!=0&&!merged&&!carousel&&(change||geometryChanged||previousConfig!=configHash||!dotsReady&&OrbitArt.modern(prefs)&&OrbitArt.count(prefs)>0))placeDots();
             if(!screen&&DisplayPolicy.showLock(prefs.getLong("lockUntil",0),System.currentTimeMillis())){
                 if(lock!=null&&added&&!lock.tracking)removeLock();
                 ensureLock();
@@ -269,16 +318,21 @@ final class FloatBar {
         for(int i=0;i<COUNT;i++)requested[i]=dp(limit(prefs.getInt("size"+i,72),44,130)*scale/100);
         if(currentCarousel)requested[0]=requested[selectedId];
         int gap=currentCarousel?0:BubbleGrid.gap(prefs.getInt(base+"gap",BubbleGrid.DEFAULT_GAP));
+        boolean modern=!currentCarousel&&OrbitArt.modern(prefs);
+        if(modern)slot+="orbit.";
         int hash=31*(31*Arrays.hashCode(requested)+layout)+gap;
+        if(modern)hash=31*hash+OrbitArt.emphasis(prefs);
         if(!currentCarousel)hash=31*hash+Arrays.hashCode(order);
         if(safe.equals(bounds)&&slot.equals(positionKey)&&generation==gen&&signature==sig&&hash==configHash&&shownMask==physical)return;
         safe.set(bounds);generation=gen;signature=sig;positionKey=slot;configHash=hash;
         int[] ids=currentCarousel?new int[]{0}:order;
-        BubbleGeometry.Layout fresh=BubbleGrid.arrange(safe.left,safe.top,safe.right,safe.bottom,requested,gap==0?0:dp(gap),layout,ids);
+        BubbleGeometry.Layout fresh=modern?OrbitLayout.plan(safe.left,safe.top,safe.right,safe.bottom,requested,gap==0?0:dp(gap),layout,ids,OrbitArt.emphasis(prefs)):
+            BubbleGrid.arrange(safe.left,safe.top,safe.right,safe.bottom,requested,gap==0?0:dp(gap),layout,ids);
         boolean saved=prefs.getInt(slot+POSITION_GENERATION,-1)==gen&&prefs.getInt(slot+"signature",sig)==sig;
+        if(!currentCarousel&&prefs.getInt(slot+"orbitPlan",0)!=(modern?OrbitArt.emphasis(prefs):0))saved=false;
         if(!prefs.contains(slot+"signature")&&(!base.equals(slot)||layout!=3&&selected!=ALL))saved=false;
         for(int id:ids)saved&=prefs.contains(slot+"x"+id)&&prefs.contains(slot+"y"+id);
-        String anchor=saved?slot:base;
+        String anchor=saved?slot:modern&&prefs.contains(base+"orbit.centerX")?base+"orbit.":base;
         if(!currentCarousel&&(prefs.getInt(slot+"savedGap",BubbleGrid.DEFAULT_GAP)!=gap||
                 layout!=3&&prefs.getInt(slot+"savedScale",scale)!=scale))saved=false;
         int dx=0,dy=0;
@@ -334,9 +388,10 @@ final class FloatBar {
             left=Math.min(left,x[i]);right=Math.max(right,x[i]+size[i]);
             top=Math.min(top,y[i]);bottom=Math.max(bottom,y[i]+size[i]);
         }
-        if(!currentCarousel)e.putInt(k+"savedGap",BubbleGrid.gap(prefs.getInt(prefix()+axis()+"gap",BubbleGrid.DEFAULT_GAP)))
+        if(!currentCarousel)e.putInt(k+"orbitPlan",OrbitArt.modern(prefs)?OrbitArt.emphasis(prefs):0).putInt(k+"savedGap",BubbleGrid.gap(prefs.getInt(prefix()+axis()+"gap",BubbleGrid.DEFAULT_GAP)))
             .putInt(k+"centerX",(left+right)/2).putInt(k+"centerY",(top+bottom)/2);
         e.apply();
+        if(dotsReady)placeDots();
     }
     @SuppressWarnings("deprecation") private Rect readSafeBounds(){Display d=wm.getDefaultDisplay();android.util.DisplayMetrics m=new android.util.DisplayMetrics();d.getRealMetrics(m);int rot=d.getRotation();
         if(screenWidth!=m.widthPixels||screenHeight!=m.heightPixels||rotation!=rot){screenWidth=Math.max(1,m.widthPixels);screenHeight=Math.max(1,m.heightPixels);rotation=rot;haveInsets=false;}
@@ -347,7 +402,20 @@ final class FloatBar {
         else{l=wi.getSystemWindowInsetLeft();t=wi.getSystemWindowInsetTop();r=wi.getSystemWindowInsetRight();b=wi.getSystemWindowInsetBottom();}
         if(haveInsets&&l==insetLeft&&t==insetTop&&r==insetRight&&b==insetBottom)return;haveInsets=true;insetLeft=l;insetTop=t;insetRight=r;insetBottom=b;requestRelayout();}
     private void requestRelayout(){if(relayoutPosted)return;relayoutPosted=true;main.post(()->{relayoutPosted=false;for(Bubble b:bubbles)if(b!=null){redraw(false);break;}});}
-    private void updateWindows(int mask){try{for(int i=0;i<COUNT;i++)if((mask&(1<<i))!=0&&bubbles[i]!=null&&(windows[i].x!=x[i]||windows[i].y!=y[i])){windows[i].x=x[i];windows[i].y=y[i];wm.updateViewLayout(bubbles[i],windows[i]);}}
+    private void updateWindows(int mask){try{
+        int dx=0,dy=0;boolean delta=false;
+        for(int i=0;i<COUNT;i++)if((mask&(1<<i))!=0&&bubbles[i]!=null&&(windows[i].x!=x[i]||windows[i].y!=y[i])){
+            dx=x[i]-windows[i].x;dy=y[i]-windows[i].y;delta=true;
+            windows[i].x=x[i];windows[i].y=y[i];wm.updateViewLayout(bubbles[i],windows[i]);
+        }
+        if(!delta||!dotsReady)return;
+        if(mask!=shownMask){placeDots();return;}
+        for(int j=0;j<4;j++)if(dots[j]!=null){
+            WindowManager.LayoutParams frame=dotFrames[j];frame.x+=dx;frame.y+=dy;
+            if(!safe.contains(frame.x,frame.y,frame.x+frame.width,frame.y+frame.height)){dropDot(j);continue;}
+            try{wm.updateViewLayout(dots[j],frame);}catch(RuntimeException ignored){dropDot(j);}
+        }
+    }
         catch(RuntimeException e){hide();failed=true;}}
     void ensureLock(){
         int d=Math.min(dp(46),Math.min(safe.width(),safe.height()));boolean create=lock==null;
@@ -427,7 +495,8 @@ final class FloatBar {
             float d=Math.min(getWidth(),getHeight());
             c.save();c.scale(d/100,d/100);
             int font=limit(prefs.getInt("font"+metric,16),10,28);
-            FloatSkin.tile(c,paint,prefs,metric,metric,value,this,font/16f,-1);c.restore();
+            if(!currentCarousel&&OrbitArt.modern(prefs))OrbitArt.metric(this,c,paint,prefs,metric,value,order.length>0&&metric==order[0]);
+            else FloatSkin.tile(c,paint,prefs,metric,metric,value,this,font/16f,-1);c.restore();
         }
         @Override public boolean onTouchEvent(MotionEvent e){if(folded||prefs.getBoolean("locked",false)||ctx.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())return true;switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:

@@ -49,13 +49,13 @@ final class NowPlaying extends LyricView {
         }
 
         RectF slot=stage.flow.song;
-        if(Cabin.mode(stage.p)!=0&&(stage.flow.slide<.74f||slot.isEmpty())){
+        if(stage.flow.fused()?slot.isEmpty():Cabin.mode(stage.p)!=0&&(stage.flow.slide<.74f||slot.isEmpty())){
             if(space.width>0){space.width=0;invalidate();}
             return;
         }
         if(!slot.isEmpty()){
             float u=getResources().getDisplayMetrics().density;
-            space.width=Math.min(396*u,slot.width());space.height=slot.height();
+            space.width=stage.flow.fused()?slot.width():Math.min(396*u,slot.width());space.height=slot.height();
             space.x=slot.centerX();space.y=slot.centerY();
             invalidate();return;
         }
@@ -80,31 +80,43 @@ final class NowPlaying extends LyricView {
         if(!raw.equals(data)){raw=data;lyrics=data.isEmpty()?null:new Lyrics(data);}
         if(scrubTrack!=null&&scrubTrack!=s.player)cancelScrub();
         bind(lyrics,previewing?previewMs:ms);
+        boolean fusion=stage.flow.fused();
+        if(fusion&&stage.flow.song.isEmpty())return;
         int style=prefs.getInt("waveStyle",0);
         boolean tall=stage.h>stage.w;
         float waveHeight=tall?MusicSpace.portraitWave(h,u):Math.min(63*u,Math.max(0,h-152*u)*.49f);
-        if(waveHeight<18*u||style==4)waveHeight=0;
+        if(fusion&&style!=4)waveHeight=Math.min(24*u,h*.09f);
+        if((!fusion&&waveHeight<18*u)||style==4)waveHeight=0;
         if(!s.playing||waveHeight==0||getWindowVisibility()!=VISIBLE)stopWave();
         else{
             if(decoder!=null&&!decoder.uri.toString().equals(song))stopWave();
             if(decoder==null)decoder=new MusicSpectrum(getContext(),Uri.parse(song),ms);
             if(decoder.unavailable)waveHeight=0;
-            else if(decoder.read(ms,wave.data))
-                wave.draw(c,x,by-24*u-waveHeight/2,w*.94f,waveHeight,accent,style);
+            else if(decoder.read(ms,wave.data)){
+                // Expand behind the text and controls without shrinking the lyric band.
+                float span=Math.max(waveHeight,h*.34f);
+                wave.draw(c,x,Math.min(by-24*u-waveHeight/2,top+h-span/2),w*.94f,span,accent,style);
+            }
         }
         float header=tall?MusicSpace.portraitHeader(h,u):Math.min(38*u,h*.17f);
         int shadow=FloatSkin.light(accent)?0xee091023:0xeaffffff;
         paint.setShadowLayer(3*u,0,u,shadow);
-        text(c,s.title,x,top+header/2,Math.min(17*u,header*.64f),w-10*u,accent,255,true);
-        if(s.artist!=null&&!s.artist.trim().isEmpty()){
+        boolean artist=s.artist!=null&&!s.artist.trim().isEmpty();
+        if(fusion){
+            header=h*(tall?.16f:.13f);
+            String label=artist?s.title+"  ·  "+s.artist:s.title;
+            text(c,label,x,top+header/2,Math.min(18*u,header*.70f),w*.95f,accent,255,true);
+        }else text(c,s.title,x,top+header/2,Math.min(17*u,header*.64f),w-10*u,accent,255,true);
+        if(!fusion&&artist){
             float extra=Math.min(15*u,(h-header-46*u-waveHeight)*.21f);
             text(c,s.artist,x,top+header+extra*.38f,Math.min(11*u,extra*.8f),w-18*u,textInk,198,false);
             header+=extra;
         }
         paint.clearShadowLayer();
         float lyricHeight=h-header-46*u-waveHeight;
+        if(fusion&&!tall)lyricHeight=h-header-46*u-waveHeight*.5f;
         float lyricTop=top+header;
-        if(tall){
+        if(tall&&!fusion){
             float gap=MusicSpace.portraitGap(lyricHeight,u);
             float band=MusicSpace.portraitLyrics(lyricHeight,u);
             lyricTop+=gap+(lyricHeight-gap-band)*.5f;
@@ -112,15 +124,20 @@ final class NowPlaying extends LyricView {
         }
         if(lyrics!=null&&!lyrics.empty()&&s.duration>0)
             lyricArea.set(x-w/2,lyricTop,x+w/2,lyricTop+lyricHeight);
-        lines(c,x,lyricTop+lyricHeight/2,w-8*u,lyricHeight,true);
-        float gap=Math.min(66*u,w/3);
+        lines(c,x,lyricTop+lyricHeight/2,w-8*u,lyricHeight,true,fusion);
+        float gap=fusion?Math.min(w*.245f,110*u):Math.min(66*u,w/3);
         fill.setColor(accent);fill.setShadowLayer(3*u,0,u,shadow);
         for(int i=0;i<3;i++){
             float cx=x+(i-1)*gap,half=Math.min(25*u,gap/2);
             if(interactiveMap)half=gap/2;
             targets[i].set(cx-half,by-23*u,cx+half,by+23*u);
+            transport(c,cx,by,u,i,s.playing);
+        }
+        if(s.playing)postInvalidateDelayed(decoder==null||decoder.unavailable?125:40);
+    }
+    private void transport(Canvas c,float cx,float by,float u,int i,boolean playing){
             c.save();c.translate(cx,by);c.scale(i==0?-u:u,u);
-            if(i==1&&s.playing){
+            if(i==1&&playing){
                 c.drawRoundRect(-9,-12,-3,12,2,2,fill);
                 c.drawRoundRect(3,-12,9,12,2,2,fill);
             }else{
@@ -133,8 +150,6 @@ final class NowPlaying extends LyricView {
                 icon.close();c.drawPath(icon,fill);
             }
             c.restore();
-        }
-        if(s.playing)postInvalidateDelayed(decoder==null||decoder.unavailable?125:40);
     }
     public boolean onTouchEvent(MotionEvent e){
         if(host==null&&!interactiveMap)return false;

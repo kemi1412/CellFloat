@@ -7,6 +7,10 @@ final class LayoutDraft {
     interface Sink { void write(String key,Number value); }
     private final Map<String,Number> pending=new HashMap<>();
     boolean dirty(){return !pending.isEmpty();}
+    Runnable checkpoint(){
+        Map<String,Number> before=new HashMap<>(pending);
+        return ()->{pending.clear();pending.putAll(before);};
+    }
     void move(String prefix,float x,float y){
         pending.put(prefix+"x",x);pending.put(prefix+"y",y);
     }

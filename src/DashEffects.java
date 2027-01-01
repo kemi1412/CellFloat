@@ -88,6 +88,7 @@ final class DashEffects extends View {
         float w=getWidth(),h=getHeight(),u=Math.min(unit,Math.min(w,h)/(preview?210:300));
         if(w<1||h<1)return;
         c.save();
+        if(!preview&&host.lab!=null&&host.p.getBoolean("navFocus",false))host.lab.cut(c);
         cabinTint=!preview&&Cabin.mode(host.p)!=0?host.accent():0;
         if(cabinTint!=0){
             Dashboard.Stage s=host.stage;

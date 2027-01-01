@@ -25,7 +25,12 @@ final class RideBook {
         String pending=prefs.getString("pending","");
         if(!pending.isEmpty()){
             try{id=prefs.getString("source","gps");ride=RideMeter.parse(pending);finish();}
-            catch(RuntimeException bad){ride=new RideMeter();prefs.edit().remove("pending").apply();}
+            catch(RuntimeException bad){
+                // Quarantine the latest unreadable aggregate locally, never add it to mileage.
+                ride=new RideMeter();
+                prefs.edit().putString("recovery.pending",pending).putString("recovery.source",id)
+                    .remove("pending").remove("source").apply();
+            }
             id="gps";
         }
     }

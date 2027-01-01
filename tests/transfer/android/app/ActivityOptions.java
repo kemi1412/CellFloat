@@ -1,0 +1,1 @@
+package android.app; public class ActivityOptions {android.os.Bundle b=new android.os.Bundle(); public static ActivityOptions makeBasic(){return new ActivityOptions();} public ActivityOptions setLaunchDisplayId(int id){b.id=id;return this;} public android.os.Bundle toBundle(){return b;} }

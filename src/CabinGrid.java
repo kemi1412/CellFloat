@@ -4,7 +4,7 @@ import java.util.*;
 import static java.lang.Math.*;
 import static cn.cellfloat.monitor.Cluster.Cell;
 
-/** Coordinates normalized to the safe content area; the remaining strip belongs to controls. */
+/** Controls float above the full safe content area. */
 final class CabinGrid {
     final ArrayList<Cell> cells=new ArrayList<>(15);
     Cell song,panel;
@@ -54,8 +54,7 @@ final class CabinGrid {
     CabinGrid(int mode,float aspect,int mask,float mix,int[] weight,float[] manual){
         boolean music=mix>0;
         wide=aspect>=1;
-        width=wide?1-min(.144f,.195f/aspect):1;
-        height=wide?1:1-min(.135f,.211f*aspect);
+        width=height=1;
         boolean dial=has(mask,8),power=has(mask,2)||has(mask,6),info=(mask&0x7800)!=0;
         int n=Integer.bitCount(mask&0x6bb);
         if(manual!=null&&dial){
@@ -93,7 +92,7 @@ final class CabinGrid {
         float sp=dial?(mode==2?.34f:mode==3?.43f:.49f)+.025f*(weight[8]-3):0;
         float ep=power?.21f+.007f*(weight[2]+weight[6]-10):0,rest=n==0?0:(n<=3?.18f:n<=6?.30f:.405f);
         float total=sp+ep+rest;
-        if(total==0)return;
+        if(total==0){reserveSky(mix);return;}
         float sh=h*sp/total,eh=h*ep/total;
         if(mode==2&&!wide&&power){row(mask,energy,x,y,w,eh,weight);y+=eh;}
         if(dial){cells.add(new Cell(8,0,x,y,w,sh));y+=sh;}
@@ -103,6 +102,17 @@ final class CabinGrid {
             if(!bottom)y+=eh;
         }
         if(n>0)group(mask,weight,x,y,w,h*rest/total,mode);
+        reserveSky(mix);
+    }
+    private void reserveSky(float mix){
+        float fraction=(wide?.14f:.24f)*(1-mix);
+        if(fraction<=0)return;
+        for(Cell f:cells)lower(f,fraction);
+        if(panel!=null)lower(panel,fraction);
+        if(song!=null)lower(song,fraction);
+    }
+    private void lower(Cell f,float fraction){
+        f.y=height*fraction+f.y*(1-fraction);f.h*=1-fraction;
     }
     private void scale(Cell f){f.x*=width;f.w*=width;f.y*=height;f.h*=height;}
 }

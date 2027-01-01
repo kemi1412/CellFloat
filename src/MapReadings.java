@@ -138,8 +138,11 @@ final class MapReadings extends View {
         }
         format.check(format.getChildAt(ui.getBoolean("mapLandscape",true)?0:1).getId());
         box.addView(format);
+        CheckBox pass=new CheckBox(host);
+        pass.setText(t("完整仪表默认穿透 · 点顶条恢复操作","Start with pass-through · tap grip for controls"));
+        pass.setChecked(ui.getBoolean("mapStartPass",false));box.addView(pass);
         TextView note=new TextView(host);
-        note.setText(t("地图保持前台，读数只看不拦截。点地图后按下列方式避让，最后一次按下后计时恢复。","Readings pass touches to the map. Recovery is timed from the last press."));
+        note.setText(t("完整仪表触摸地图时缩小淡化。紧凑卡片始终穿透，可选择以下避让方式。","Full panel shrinks on map touch. Compact cards pass touches through and use the behavior below."));
         box.addView(note);
         RadioGroup group=new RadioGroup(host);
         String[] titles={t("触摸隐藏","Hide on touch"),t("触摸淡化","Fade on touch"),t("触摸缩成点","Dot on touch"),
@@ -183,7 +186,7 @@ final class MapReadings extends View {
                     if(width!=original[j])edit.putInt(keys[j]+"w",width==0?-1:width*100);
                     edit.putInt(keys[j]+"fold",20+small[j].getProgress());
                 }
-                edit.putBoolean("mapLandscape",format.getChildAt(0).getId()==format.getCheckedRadioButtonId()).putInt("mapMode",group.indexOfChild(group.findViewById(group.getCheckedRadioButtonId())))
+                edit.putBoolean("mapStartPass",pass.isChecked()).putBoolean("mapLandscape",format.getChildAt(0).getId()==format.getCheckedRadioButtonId()).putInt("mapMode",group.indexOfChild(group.findViewById(group.getCheckedRadioButtonId())))
                     .putInt("mapOpacity",25+opacity.getProgress()).putInt("mapDelay",2+delay.getProgress())
                     .putBoolean("mapGuidanceOnly",auto.isChecked()).apply();
                 if(auto.isChecked()&&!RouteNotice.connected())host.say(t("请在导航摘要中开启通知访问","Enable notification access in Directions"));

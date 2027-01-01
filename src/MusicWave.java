@@ -14,7 +14,7 @@ final class MusicWave {
         float dx=w/(2*n),r=dx*.28f;
         pen.setStrokeWidth(dx*.56f);
         for(int i=0;i<n;i++){
-            float value=Math.min(1,data[i]*(1+i*.036f));
+            float value=(float)Math.sqrt(Math.max(0,Math.min(1,data[i]*(1+i*.036f))));
             display[i]+=(value-display[i])*(value>display[i]?.78f:.32f);
         }
         if(style==1){

@@ -7,14 +7,15 @@ import android.view.animation.PathInterpolator;
 final class Motion {
     static final PathInterpolator ease=new PathInterpolator(.19f,.82f,.23f,1);
     static boolean enabled(){return ValueAnimator.areAnimatorsEnabled();}
-    static void enter(View view,int direction){
+    static void enter(View view,int direction){enter(view,direction,false);}
+    static void enter(View view,int direction,boolean rail){
         view.animate().cancel();
         float d=view.getResources().getDisplayMetrics().density;
         if(enabled()){
-            view.setAlpha(.28f);
-            view.setTranslationX(direction*d*17);
-            view.setTranslationY(direction==0?d*9:0);
-            view.animate().translationX(0).translationY(0).alpha(1).setDuration(255).setInterpolator(ease).start();
+            view.setAlpha(.65f);
+            view.setTranslationX(rail?0:direction*d*19);
+            view.setTranslationY(direction==0?d*9:rail?direction*d*19:0);
+            view.animate().translationX(0).translationY(0).alpha(1).setDuration(195).setInterpolator(ease).start();
         }else{view.setTranslationX(0);view.setTranslationY(0);view.setAlpha(1);}
     }
     static void swap(View v){

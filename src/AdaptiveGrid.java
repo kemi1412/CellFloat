@@ -27,7 +27,8 @@ final class AdaptiveGrid {
         if(top>0)music=new Cell(-1,0,0,0,1,top);
         float priority=(weights[8]-3)*.035f;
         float w=tall?1:.36f+priority,h=tall?(.292f+priority)*(1-top):.56f+priority;
-        float x=0,y=tall&&scene&&!playing?.13f:top;
+        if(scene&&!playing)top=tall?.24f:.14f;
+        float x=0,y=top;
         if(n<5)h+=.08f;
         if(box!=null){x=box[0];y=box[1];w=box[2];h=box[3];}
         // Preserve the parked layout preference while leaving a readable minimum for other rows.
@@ -40,8 +41,8 @@ final class AdaptiveGrid {
         // Split the free space into disjoint bands. Never pack into a thin sliver.
         Zone[] z=tall?new Zone[]{new Zone(0,top,1,y-top),new Zone(0,y+h,1,1-y-h),
             new Zone(0,y,x,h),new Zone(x+w,y,1-x-w,h)}:
-            new Zone[]{new Zone(0,0,x,1),new Zone(x+w,0,1-x-w,1),
-                new Zone(x,0,w,y),new Zone(x,y+h,w,1-y-h)};
+            new Zone[]{new Zone(0,top,x,1-top),new Zone(x+w,top,1-x-w,1-top),
+                new Zone(x,top,w,y-top),new Zone(x,y+h,w,1-y-h)};
         if(scene&&!playing&&!tall&&box==null){
             // Keep a window onto the artwork between the dial and right-hand column.
             float open=min(.25f,z[1].w*.44f);
@@ -64,7 +65,7 @@ final class AdaptiveGrid {
         if(n<=0)return;
         List<Integer> ids=new ArrayList<>();
         for(int id:Cluster.order)if(id!=8&&(mask&(1<<id))!=0)ids.add(id);
-        // Keep the scenery above the default gauge. A manually moved gauge frees that space.
+        // Even manual placement must keep the skyline clear.
         if(tall&&box==null&&scene&&!playing)z[0].h=0;
         float unit=min(1,aspect);
         for(int i=0;i<n;i++){

@@ -1,48 +1,51 @@
-# BMS Float · 电池浮窗与骑行仪表 / Battery overlay & ride dashboard
+# BMS Float · 电池浮窗与骑行仪表
 
-**[下载主应用 · Download APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk)**　·　[版本说明 / Release notes](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s118)　·　Android 8.0+ · 0.8.3 · S118 (63)
+**[下载 Android 主应用 · Download APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-0.8.3-S168.apk)**　·　[全部版本与校验值 / Releases](https://github.com/kemi1412/CellFloat/releases/tag/v0.8.3-s168)　·　[中文上手](README.zh-CN.md)　·　[English](docs/English.md)
 
-导航时用浮窗查看电量、电压、电流和单体压差。切换到全屏仪表，可查看 GPS 速度、里程和行程曲线。只用 GPS 时，无需连接保护板。
+Android 8.0+ · 0.8.3 **S168** (113) · [MIT](LICENSE)
 
-See battery level, voltage, current and cell imbalance over your map. Switch to a full-screen dashboard for GPS speed, distance and trip history. GPS works without a battery connection.
+导航时用浮窗查看电量、电压、电流和单体压差，或把手机变成全屏骑行仪表。只看速度和里程时，可以直接用 GPS，无需连接保护板。
 
-## 功能预览 / Feature previews
+Keep battery readings over your map or use your phone as a full-screen ride dashboard. GPS speed and trip distance work without a battery connection. BLE compatibility varies by board and firmware (JK, ANT, JBD, DALY A5).
 
-以下为项目原画配合示例数据制作的示意图，并非实机截图。 / Illustrations using project artwork and sample data, not device screenshots.
+| 首页 · Home | 星轨浮窗 · Overlay | 仪表 · Dashboard |
+| :---: | :---: | :---: |
+| ![Home with demo readings](docs/images/s168/home.png) | ![Orbit overlay preview](docs/images/s168/overlay.png) | ![Dashboard gallery](docs/images/s168/dashboard.png) |
 
-| 全屏仪表 · Dashboard | 导航浮窗 · Overlay |
+*Android 模拟渲染，使用示例数据。 / Rendered in Android UI tests with sample data, not a live ride.*
+
+## S168 更新 / What's new
+
+- **仪表**：8 款表盘、7 款风景统一预览。切换分类只浏览，点选卡片才应用。 / Browse 8 dials and 7 scenes without changing the current theme until you select a card.
+- **浮窗**：8 种布局，14 款主题，16 个形状选项。默认圆形，最多 4 颗半透明装饰球。 / Round tiles by default, 8 layouts, 14 themes, 16 shape options and up to 4 decorative orbs.
+- **骑行**：调整行程恢复和地图窗口手势。可选的导航实验功能需 Shizuku；普通浮窗无需它。 / Updated trip recovery and map gestures. Only experimental interactive navigation needs Shizuku.
+
+<details><summary>查看更多预览 · More previews</summary>
+
+| 表盘 · Dials | 风景 · Scenery |
 | :---: | :---: |
-| ![Dashboard](docs/images/preview-1.jpg) | ![Overlay](docs/images/preview-2.jpg) |
-| **行程曲线 · Trip history** | **骑行伙伴 · Companions** |
-| ![Trip history](docs/images/preview-3.jpg) | ![Companions](docs/images/preview-4.jpg) |
-| **分段记录 · Laps** | **主题搭配 · Themes** |
-| ![Laps](docs/images/preview-5.jpg) | ![Themes](docs/images/preview-6.jpg) |
-
-<details><summary>内置背景原图 / Original backgrounds</summary>
-
-| 极光 · Aurora | 樱花 · Sakura | 城市 · Metro |
-| --- | --- | --- |
-| ![Aurora](res/drawable-nodpi/aurora.png) | ![Sakura](res/drawable-nodpi/sakura.png) | ![Metro](res/drawable-nodpi/metro.png) |
-| ![Coast](res/drawable-nodpi/coast.png) | ![Dunes](res/drawable-nodpi/dunes.png) | ![Mist](res/drawable-nodpi/mist.png) |
-| 海岸 · Coast | 沙丘 · Dunes | 薄雾 · Mist |
+| ![Dials](docs/images/s168/dials.png) | ![Scenes](docs/images/s168/scenes.png) |
+| **浮窗主题 · Tile themes** | **形状 · Shapes** |
+| ![Themes](docs/images/s168/themes.png) | ![Shapes](docs/images/s168/shapes.png) |
 
 </details>
 
-## 下载与安装 / Downloads
+## 安装与升级 / Installation
 
-| S118 | 用途 / Use |
+**日常使用只需主应用。** S118 正式版用户选择第一项，保留现有安装。主应用和 Lite 使用同一包名与签名，二选一。 / **Install just the main APK.** S118 users: choose the first link. Lite shares the same package and signing certificate.
+
+| 下载 / Download | 用途 / Use |
 | --- | --- |
-| [BMS Float APK](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-0.8.3-S118.apk) | 日常使用，只需安装这个。 / The only app needed for riding. |
-| [CellFloat DIY 0.19](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/CellFloat-DIY-0.19-S118.apk) | 可选的独立主题编辑器。 / Optional theme editor. |
-| [轻量源码 / Source ZIP](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/BMS-Float-S118-Source-Lite.zip) | 可构建源码，不含完整鲸鱼资源库。 / Buildable source without the full whale library. |
-| [原始项目 / Original archive](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s118/CellFloat-S118.tar.xz) | 含主题、视频及原始 Test 4 包。安装新版请点第一项。 / Includes themes, video and the original Test 4 build. Use the first link to install. |
-
-主应用与旧 Test 3 / Test 4 独立安装，设置不共享。连接前请断开旧版与厂商应用。 / The main app installs alongside Test 3 and Test 4 with separate settings. Disconnect older builds and the vendor app before connecting.
+| **[BMS Float · S168](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-0.8.3-S168.apk)** | 推荐，Compose 界面。 / Recommended, Compose UI. |
+| [Lite](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-0.8.3-S168-Lite.apk) | 正式包的经典界面替代版。 / Alternative classic interface. |
+| [NavLab](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-S168-NavLab.apk) · [NavLab Lite](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-S168-NavLab-Lite.apk) | 仅原并装版用户，数据与正式包分开。 / Separate app data; for existing NavLab users. |
+| [CellFloat DIY 0.26](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/CellFloat-DIY-0.26-S168.apk) | 可选编辑器，签名不同，无法覆盖旧 DIY 0.19。先导出作品。 / Optional editor, different key from DIY 0.19. Export projects first. |
+| [轻量源码 / Source](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/BMS-Float-S168-Source-Lite.zip) · [SHA-256](https://github.com/kemi1412/CellFloat/releases/download/v0.8.3-s168/SHA256SUMS.txt) | 可构建源码，不含可选完整动画库。 / Buildable without the optional full animation archive. |
 
 ## 首次使用 / First ride
 
-1. 选择保护板协议，允许蓝牙扫描并连接。 / Select the board protocol, allow Bluetooth scanning and connect.
-2. 开启浮窗权限；使用 GPS 时允许精准定位。 / Allow display over other apps and enable precise location for GPS.
-3. 对照厂商应用核实读数。支持 JK、ANT、JBD 和 DALY A5 的部分型号。 / Verify readings with the vendor app. Compatibility varies by model and firmware across JK, ANT, JBD and DALY A5.
+1. 停车后打开「设备」，选择协议，允许蓝牙扫描。先断开厂商应用或其他版本。 / Park first. Disconnect other apps, choose the board protocol and allow Bluetooth scanning.
+2. 浮窗需允许显示在其他应用上层。GPS 需精准定位。 / Grant overlay permission for floating tiles and precise location for GPS.
+3. 对照厂商应用核实读数。具体型号、固件及系统后台策略会影响兼容性。 / Verify readings against the vendor app. Device and firmware support varies.
 
-[中文上手](README.zh-CN.md) · [English guide](docs/English.md) · [主题 / Themes](themes/) · [构建 / Build](docs/development/BUILD.md) · [更新日志 / Changelog](CHANGELOG.md) · [文档 / Docs](docs/README.md) · [MIT](LICENSE)
+[更新日志 / Changelog](CHANGELOG.md) · [构建 / Build](docs/development/BUILD.md) · [主题 / Themes](themes/) · [全部文档 / Docs](docs/README.md) · [反馈 / Issues](https://github.com/kemi1412/CellFloat/issues)

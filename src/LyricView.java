@@ -50,12 +50,15 @@ class LyricView extends View {
         c.drawText(value,x,y-(paint.ascent()+paint.descent())*.5f,paint);
     }
     void lines(Canvas c,float x,float y,float width,float height,boolean dashboard){
+        lines(c,x,y,width,height,dashboard,false);
+    }
+    void lines(Canvas c,float x,float y,float width,float height,boolean dashboard,boolean fusion){
         int mid=rows.length/2, radius=Math.min(mid,Math.max(1,((int)(height/dp(dashboard?29:20))-1)/2));
         boolean tall=dashboard&&host!=null&&host.stage.h>host.stage.w;
-        if(tall)radius=1;
-        float step=Math.min(dp(dashboard?36:29),height/(2*radius+1));
+        if(tall||fusion)radius=1;
+        float step=fusion?height/3:Math.min(dp(dashboard?36:29),height/(2*radius+1));
         lineStep=step;
-        float size=Math.min(dp(dashboard?23:15),step*.76f);
+        float size=fusion?Math.min(dp(29),step*.93f):Math.min(dp(dashboard?23:15),step*.76f);
         if(source==null){
             text(c,dashboard?"♪":t("点此匹配同步歌词","Tap for lyrics"),x,y,size,width,textInk,185,false);
             return;
@@ -82,7 +85,8 @@ class LyricView extends View {
             if(tall&&key==null&&i==1)emphasis=1;
             int opacity=tall?(int)(fade*164+44+47*emphasis):(int)(204*fade+51*emphasis);
             if(tall)opacity=Math.round(opacity*Math.min(1,Math.max(0,radius+1-distance)));
-            text(c,rows[mid+i],x,y+(i+shift)*step,size*(.86f+.14f*emphasis),width,
+            if(fusion)opacity=Math.round(255*Math.min(1,fade*1.34f));
+            text(c,rows[mid+i],x,y+(i+shift)*step,size*(fusion?.72f+.28f*emphasis:.86f+.14f*emphasis),width,
                  ink,opacity,emphasis>.5f);
         }
         c.restore();paint.setShader(null);paint.clearShadowLayer();

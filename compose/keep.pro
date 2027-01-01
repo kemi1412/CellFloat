@@ -1,0 +1,3 @@
+-keep class cn.cellfloat.monitor.** { *; }
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }

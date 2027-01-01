@@ -54,9 +54,7 @@ final class TraceData {
         return i>0&&at[i]>at[i-1]&&at[i]-at[i-1]<=gap;
     }
     int nearest(long time){
-        int best=-1;
-        for(int i=0;i<count;i++)if(best<0||Math.abs(at[i]-time)<Math.abs(at[best]-time))best=i;
-        return best;
+        return TraceCursor.nearest(at,count,time);
     }
     static ArrayList<RideMeter> trips(String raw,long since,int sort){
         ArrayList<RideMeter> list=new ArrayList<>();

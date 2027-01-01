@@ -23,6 +23,9 @@ public class LayoutDraftTest {
         check(!saved.containsKey(size)&&!saved.containsKey(pet+"x")&&saved.get(pos+"x").equals(.7f));
         check(saved.get(other).equals(.1f)&&saved.get(field+"ink").equals(35)&&saved.containsKey(field+"v6.3.777.x"));
         d.resetField(pos,size);d.discardSet(base);check(!d.dirty());
+        d.resize(size,83);d.pendingDial(other,null);
+        Runnable restore=d.checkpoint();d.reset(base,8,saved.keySet());restore.run();
+        check(d.size(size,100)==83&&d.coordinate(other,.1f,.8f)==.8f);
         System.out.println("Editor draft, discard, apply, scoped reset and re-edit passed");
     }
 }

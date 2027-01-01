@@ -112,10 +112,10 @@ final class LiveStyle extends View {
         body.addView(heading,-1,host.dp(38));
         String[] names={t("座舱样式","Cockpit"),t("图片主题","Photos"),t("布局优先级","Priorities"),t("仪表动画","Motion"),t("骑行音效","Ride sounds"),t("全屏特效","Effects"),t("主题风景","Themes"),t("速度表","Speed dial"),t("信息组合","Layouts"),
             t("显示组件","Fields"),t("卡片背景","Cards"),t("留白间距","Spacing"),t("骑行联动","Indicators"),
-            t("仪表亮度","Brightness"),t("GO 设置","GO options"),t("骑行伙伴","Companions")};
+            t("仪表亮度","Brightness"),t("GO 设置","GO options"),t("骑行伙伴","Companions"),t("导航实验室","Navigation lab")};
         Runnable[] jobs={()->Cabin.choose(host),()->PhotoShelf.open(host),()->DialFlow.settings(host),()->RideFX.options(host,false),()->RideFX.options(host,true),()->DashEffects.options(host),host::chooseTheme,host::speedSettings,host::layouts,
             host::fields,()->host.cardSettings(-1),()->ThemeControls.spacing(host),()->RideLook.options(host),
-            ()->RideLook.lightDialog(host),panel.go::options,()->PalPicker.open(host)};
+            ()->RideLook.lightDialog(host),panel.go::options,()->PalPicker.open(host),()->NavLab.open(host)};
         LinearLayout row=null;
         for(int i=0;i<names.length;i++){
             if(i%2==0){row=new LinearLayout(host);body.addView(row,-1,-2);}

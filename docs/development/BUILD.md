@@ -1,34 +1,40 @@
-# 从源码构建 BMS Float
+# 构建 / Build · S168
 
-[返回首页](../../README.md) · [开发记录](PROGRESS.md) · [构建脚本](../../build.sh)
+[首页](../../README.md) · [发布检查](../testing/S168.md) · [导航依赖与许可](../../vendor/README.md)
 
-## 准备环境
+仓库和发布页的轻量源码 ZIP 都可使用。全量仓库另有可选动画库，不打入 APK。 / Both the Git tree and the lightweight source ZIP contain the app build inputs. The optional full animation archive is not packaged.
 
-使用 Bash、JDK 17、Python 3 和 Android SDK 34。把 Android Build Tools 的 `aapt`、`aapt2`、`zipalign` 和 `apksigner` 加入 `PATH`。本项目直接运行脚本，不需要 Gradle。
+## Compose · 主界面
 
-在仓库根目录运行。默认把 Android 34 平台的 `android.jar` 放在 `../.speedtools/android34.jar`，同目录放 `r8.jar`。使用现有 SDK 时也可以指定路径：
+验证环境：JDK 21、Gradle 8.10.2、Android SDK 34、Build Tools 34、AGP 8.5.2、Kotlin 1.9.24。安装 Gradle 并设置 `ANDROID_HOME`。首次解析构建与测试依赖需要网络。仓库未带 Gradle Wrapper。
+
+Use the versions above, an installed Gradle CLI and an Android SDK. Run from the repository root:
 
 ```bash
-export TOOLS="$HOME/.speedtools"  # 该目录需包含 r8.jar
+sha256sum -c vendor/SHA256SUMS
+gradle testDebugUnitTest --tests '*ScreenTest*' assembleRelease
+# Separate application ID, not a main-app upgrade:
+gradle assembleRelease -Pnavlab
+```
+
+先复制第一个构建结果，再构建另一种包名，以免同名文件被覆盖。正式构建默认未签名，见 `build/outputs/apk/release/`。图片测试输出在 `build/ui-shots/`。ARM64 主机如需替代 AAPT2，可传 `-Pandroid.aapt2FromMavenOverride=/path/to/aapt2`。`-PuseTestMirror` 仅额外启用 AndroidX Test 镜像。
+
+Release APKs are unsigned. Copy the APK before rebuilding with a different application ID. Align and sign your own build with Android SDK tools. The debug build uses a different key. Neither signing keys nor local SDK paths are distributed.
+
+## Lite / DIY · 经典界面与编辑器
+
+Bash、Python 3、JDK、Android SDK 34、Kotlin CLI 1.9.24 或 `GRADLE_HOME` 指向 Gradle 8.10.2。把 `aapt`、`aapt2`、`zipalign`、`apksigner` 加入 PATH。设置 `TOOLS` 指向含有 D8 的 `r8.jar` 所在目录（发布验证用 D8 8.7.18）。
+
+```bash
 export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+export PATH="$ANDROID_HOME/build-tools/34.0.0:$PATH"
+export TOOLS="$HOME/.speedtools"
+export KEYDIR="$HOME/.cellfloat-dev-signing"
+python3 tests/nav_stop.py
 bash tests/run.sh
 bash build.sh
+SIDE_BY_SIDE=1 PREVIEW_SLOT=nav bash build.sh
+STUDIO=1 bash build.sh
 ```
 
-构建开始时打印 `Output:` 目录，结束时输出 APK 签名、包名和 SHA-256。离线测试不等同于真机蓝牙验证。
-
-## 选择安装方式
-
-| 用途 | 在仓库根目录运行 | 包名 |
-| --- | --- | --- |
-| 主应用 | `bash build.sh` | `cn.cellfloat.monitor` |
-| 与主应用并装 | `SIDE_BY_SIDE=1 PREVIEW_SLOT=4 bash build.sh` | `cn.cellfloat.monitor.preview4` |
-| DIY 主题工具 | `STUDIO=1 bash build.sh` | `cn.cellfloat.studio` |
-
-主应用与并装版都显示 **BMS Float**，数据独立。首次构建默认在仓库外的 `../.cellfloat-signing` 创建本地签名。请单独保管密钥和密码，不要提交到仓库。
-
-覆盖安装需要包名、签名一致，版本代码不能降低。用 `KEYDIR` 指向原签名目录，设置 `REQUIRE_EXISTING_KEY=1` 可以避免密钥丢失时误生成新签名：
-
-```bash
-KEYDIR=/path/to/original-signing REQUIRE_EXISTING_KEY=1 bash build.sh
-```
+`build.sh` prints an `Output:` directory. It creates a local development key if no `app.p12` exists in `KEYDIR`. Use `REQUIRE_EXISTING_KEY=1` with an existing signing directory to fail instead. Never commit signing material. In-place updates need the same application ID and signing certificate and a non-decreasing version code.

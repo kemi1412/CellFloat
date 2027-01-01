@@ -40,7 +40,11 @@ final class RideFX extends View {
         c.save();
         if(s.owner!=null&&s.owner.editor)c.translate(s.left,s.top);
         c.clipRect(0,0,f.width,f.height);
+        c.save();
+        if(s.owner!=null&&s.owner.lab!=null)s.owner.lab.cut(c);
         f.backdrop(c,f.width,f.height,f.source,f.opacity,f.style);
+        c.restore();
+        if(s.owner!=null&&s.owner.lab!=null&&s.p.getBoolean("navFocus",false))s.owner.lab.cut(c);
         band.draw(c,f.width,f.height,s.p,s.accent(),speed);
         c.restore();
         if(band.moving&&isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(30);
